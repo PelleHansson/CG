@@ -52,7 +52,7 @@ bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 
 void main()
 {
-	 
+	
     vec3 planeRight = vec3(1,0,0);
     vec3 planeUp = vec3(0,1,0);
 	float sheetWidth = 10.0f;
@@ -88,4 +88,8 @@ void main()
         discard;
 
     frag_color = texture(inputArray, uv);
+}
+void advect()
+{
+
 }
