@@ -276,7 +276,7 @@ void project::FluidSim::run() {
 
 
 	glClearDepthf(1.0f);
-	//glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+	glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 	
 	glEnable(GL_DEPTH_TEST);
 
@@ -379,6 +379,8 @@ void project::FluidSim::run() {
 
 
 			}
+
+
 			
 			glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -394,6 +396,10 @@ void project::FluidSim::run() {
 
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+
+			glEnable(GL_BLEND);
+			glBlendEquation(GL_FUNC_ADD);
+			glBlendFunc(GL_ONE, GL_ONE);
 
 			glUniform1i(glGetUniformLocation(raycast_shader, "inputArray"),0);
 
@@ -419,7 +425,7 @@ void project::FluidSim::run() {
 			glEnable(GL_DEPTH_TEST);
 
 			glEnable(GL_CULL_FACE);
-
+			glDisable(GL_BLEND);
 		}
 
 

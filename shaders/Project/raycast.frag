@@ -75,8 +75,7 @@ void main()
 
 
    vec3 planePosition = vec3(0.0f, 0.0f, 0.0f);
-    if(!intersect(ray ,q, t))
-		discard;
+    if(!intersect(ray ,q, t))discard;
    
     vec2 uv = vec2(
         dot(q, planeRight) / sheetWidth + 0.5,
@@ -87,6 +86,6 @@ void main()
 	vec4 color = texture(inputArray, uv);
 	
 
-    frag_color = color;
+    frag_color =  color;
 }
 
