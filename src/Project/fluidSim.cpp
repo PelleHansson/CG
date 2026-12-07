@@ -23,7 +23,8 @@
 #include <cstdlib>
 #include <stdexcept>
 #include <random>
-
+#include <vector>
+#include <chrono>
 
 project::FluidSim::FluidSim(WindowManager& windowManager) :
 mCamera(0.5f * glm::half_pi<float>(),
@@ -99,85 +100,72 @@ void project::FluidSim::run() {
 		LogError("Failed to load advection shader");
 		return;
 	}
-	//
-	// Todo: Insert the creation of other shader programs.
-	//       (Check how it was done in assignment 3.)
-	//
-	glm::vec3 planePosition = camera_position + glm::vec3(0.0f, 0.0f, -10.0f);
-	glm::vec3 planeNormal = glm::normalize(camera_position - planePosition);
-	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
-	glm::vec3 planeRight = glm::normalize(glm::cross(worldUp, planeNormal));
-	glm::vec3 planeUp = glm::normalize(glm::cross(planeNormal, planeRight));
 
-	float sheetWidth = 10.0f;
-	float sheetHeight = 10.0f;
 
-	auto load2dtex = [](const std::string& texname) {
-		return bonobo::loadTexture2D(
-			config::resources_path("textures/" + texname),
-			true
-		);
-		};
-	/*
-	const int textureWidth = 100;
+	/*setting up shader uniforms*/
+
+	glm::vec3 planePosition = glm::vec3(0.0f, 0.0f, 0.0f);
+	glm::vec3 planeNormal = glm::vec3(0, 0, 1);
+
+	glm::vec3 planeRight = glm::vec3(1, 0, 0);
+	glm::vec3 planeUp = glm::vec3(0, 1, 0);;
+
+	float sheetWidth = 15.0f;
+	float sheetHeight = 15.0f;
+
+	const int textureWidth = 100;//not in shader but used for the velocity textures and framebuffers
 	const int textureHeight = 100;
-	float elapsed_time_s = 0.0f;
-	std::vector<unsigned char> pixels(textureWidth * textureHeight * 4);
 
-	std::random_device rd;
-	std::mt19937 gen(rd());
-	std::uniform_int_distribution<int> colorDist(0, 255);
+	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
-	for (int i = 0; i < textureWidth * textureHeight; ++i) {
-		pixels[i * 4 + 0] = colorDist(gen); 
-		pixels[i * 4 + 1] = colorDist(gen); 
-		pixels[i * 4 + 2] = colorDist(gen); 
-		pixels[i * 4 + 3] = 255;            
-	}
-	GLuint texture;
-	glGenTextures(1, &texture);
+	glUniform3fv(glGetUniformLocation(raycast_shader, "planePosition"), 1, glm::value_ptr(planePosition));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "planeNormal"), 1, glm::value_ptr(planeNormal));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "planeRight"), 1, glm::value_ptr(planeRight));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 
-	glBindTexture(GL_TEXTURE_2D, texture);
+	glUniform1f(glGetUniformLocation(raycast_shader, "sheetWidth"), sheetWidth);
+	glUniform1f(glGetUniformLocation(raycast_shader, "sheetHeight"), sheetHeight);
 
-	glTexImage2D(		GL_TEXTURE_2D,0,GL_RGBA8,textureWidth,textureHeight,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	int currentVelocity = 0;
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-	glBindTexture(GL_TEXTURE_2D, 0);*/
+	//ándvänds senare
+	float dt = 0.16f; //delta time, time step for the advection
+	float rdx = 1.0f; //
+	float dissipation = 1.0f; //
+
+
+
+
+
+
 
 
 
 	// Set up the velocity textures and framebuffers
 
-	const int textureWidth = 50;
-	const int textureHeight = 50;
 
 	GLuint velocityTextures[2] = { 0, 0 };
 	glGenTextures(2, velocityTextures);
 
 	std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
-	for (int i = 0; i < 2; ++i) {
-		glViewport(0, 0, textureWidth, textureHeight);
+	for (int y = 0; y < textureHeight; ++y) {
+		for (int x = 0; x < textureWidth; ++x) {
+
+			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
+			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
 
 
-		for (int y = 0; y < textureHeight; ++y) {
-			for (int x = 0; x < textureWidth; ++x) {
+			float vx = -py; //start velocity is just dependent on where it starts
+			float vy = px;
 
-				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
-				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
-
-		
-				float vx = -py; //start velocity is just dependent on where it starts
-				float vy = px;
-
-				int index = y * textureWidth + x;
-				initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
-			}
+			int index = y * textureWidth + x;
+			initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
 		}
+	}
+
+	for (int i = 0; i < 2; ++i) {
 
 		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
 		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
@@ -210,20 +198,7 @@ void project::FluidSim::run() {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 
-	/*setting up shader uniforms*/
-
-	int currentVelocity = 0;
-
-	float dt = 0.16f;
-	float rdx = 1.0f;
-	float dissipation = 1.0f;
-
-
-
-
-
-
-
+	
 
 
 
@@ -301,6 +276,9 @@ void project::FluidSim::run() {
 
 			if (!pause_animation) {
 				//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
+
+				// Advect the velocity field
+
 				int nextVelocity = 1 - currentVelocity; //swtich between 0 and 1 for saving the current and next velocity textures
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
@@ -319,14 +297,8 @@ void project::FluidSim::run() {
 				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
 
 				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), dissipation);
-
-
-
 				bonobo::drawFullscreen();
-
 				glUseProgram(0);
-
-
 				currentVelocity = nextVelocity;
 
 
@@ -336,7 +308,7 @@ void project::FluidSim::run() {
 			
 			glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-			
+			// raycast everything to the screen
 			glViewport(0, 0, framebuffer_width, framebuffer_height);
 
 			glDisable(GL_DEPTH_TEST);
@@ -347,6 +319,9 @@ void project::FluidSim::run() {
 
 
 			glActiveTexture(GL_TEXTURE0);
+
+			// now the current velocity texture is bound to GL_TEXTURE0, so we can use it in the raycasting shader
+			// good idea to change it when we test the other ones like pressure 
 			glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
 
 			glEnable(GL_BLEND);
@@ -398,16 +373,7 @@ void project::FluidSim::run() {
 			}
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
-			auto const cull_mode_changed = bonobo::uiSelectCullMode("Cull mode", cull_mode);
-			if (cull_mode_changed) {
-				changeCullMode(cull_mode);
-			}
-			bonobo::uiSelectPolygonMode("Polygon mode", polygon_mode);
-			ImGui::Separator();
-			ImGui::Checkbox("Show basis", &show_basis);
-		
-			ImGui::SliderFloat("Basis thickness scale", &basis_thickness_scale, 0.0f, 100.0f);
-			ImGui::SliderFloat("Basis length scale", &basis_length_scale, 0.0f, 100.0f);
+			
 		}
 		ImGui::End();
 

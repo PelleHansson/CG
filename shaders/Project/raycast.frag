@@ -11,10 +11,10 @@ out vec4 frag_color;
 uniform mat4 inverseViewProjection;
 uniform vec3 cameraPosition;
 
-//uniform vec3 planePosition;
-//uniform vec3 planeRight;
-//uniform vec3 planeUp;
-//uniform vec3 planeNormal;
+uniform vec3 planePosition;
+uniform vec3 planeRight;
+uniform vec3 planeUp;
+uniform vec3 planeNormal;
 
 uniform float sheetWidth;
 uniform float sheetHeight;
@@ -30,10 +30,9 @@ vec3 computeRay(vec2 ndc)
 	far  /= far.w;
 	return normalize(far.xyz - near.xyz);
 }
-bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
-	vec3 planePosition = vec3(0.0f, 0.0f, 0.0f);
-    vec3 planeNormal = vec3(0,0,1);
 
+bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
+	
 
 	float denom = dot(ray, planeNormal);
 
@@ -52,12 +51,6 @@ bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 
 void main()
 {
-	
-    vec3 planeRight = vec3(1,0,0);
-    vec3 planeUp = vec3(0,1,0);
-	float sheetWidth = 10.0f;
-	float sheetHeight = 10.0f;
-	
     vec2 ndc = fs_in.texcoord * 2.0 - 1.0;
 
     vec4 farPoint = inverseViewProjection * vec4(ndc, 1.0, 1.0);
@@ -66,15 +59,11 @@ void main()
     vec3 rayOrigin = cameraPosition;
     vec3 ray = computeRay(ndc);
 
-    
-
-   
 
     vec3 q; //positionen
     float t; // distansen
 
-
-   vec3 planePosition = vec3(0.0f, 0.0f, 0.0f);
+   
     if(!intersect(ray ,q, t))discard;
    
     vec2 uv = vec2(
@@ -85,7 +74,6 @@ void main()
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
 	vec4 color = texture(inputArray, uv);
 	
-
     frag_color =  color;
 }
 
