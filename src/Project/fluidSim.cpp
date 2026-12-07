@@ -159,10 +159,10 @@ void project::FluidSim::run() {
 	GLuint velocityTextures[2] = { 0, 0 };
 	glGenTextures(2, velocityTextures);
 
+	std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
 	for (int i = 0; i < 2; ++i) {
 		glViewport(0, 0, textureWidth, textureHeight);
 
-		std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
 
 		for (int y = 0; y < textureHeight; ++y) {
 			for (int x = 0; x < textureWidth; ++x) {
@@ -188,15 +188,6 @@ void project::FluidSim::run() {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	}
 
-	// for (int i = 0; i < 2; ++i) {
-	// 	glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-	// 	glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,nullptr);
-
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	// }
 	
 	glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -205,6 +196,7 @@ void project::FluidSim::run() {
 
 	for (int i = 0; i < 2; ++i) {
 		glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
+
 		glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,velocityTextures[i],0);
 
 		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
@@ -217,46 +209,6 @@ void project::FluidSim::run() {
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-	//float startValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-	//
-	//for (int i = 0; i < 2; ++i) {
-	//	glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
-	//
-	//	glViewport(0, 0, textureWidth, textureHeight);
-	//	glClearBufferfv(GL_COLOR, 0, startValue);
-	//}
-	//
-	//glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
-
-	// for (int i = 0; i < 2; ++i) {
-	// 	glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
-	// 	glViewport(0, 0, textureWidth, textureHeight);
-
-	// 	std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
-
-	// 	for (int y = 0; y < textureHeight; ++y) {
-	// 		for (int x = 0; x < textureWidth; ++x) {
-
-	// 			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
-	// 			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
-
-		
-	// 			float vx = -py; //start velocity is just dependent on where it starts
-	// 			float vy = px;
-
-	// 			int index = y * textureWidth + x;
-	// 			initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
-	// 		}
-	// 	}
-
-	// 	glClearBufferfv(GL_COLOR, 0, glm::value_ptr(glm::vec4(0.0f)));
-	// 	glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-	// 	glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth,textureHeight,GL_RGBA,GL_FLOAT,initialVelocity.data());
-	// }
-
-	// glBindTexture(GL_TEXTURE_2D, 0);
-	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 	/*setting up shader uniforms*/
 
@@ -436,6 +388,14 @@ void project::FluidSim::run() {
 		bool opened = ImGui::Begin("Scene Control", nullptr, ImGuiWindowFlags_None);
 		if (opened) {
 			ImGui::Checkbox("Pause animation", &pause_animation);
+			if (ImGui::Button("reset scene")) {
+				for (int i = 0; i < 2; ++i) {
+					glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, textureWidth, textureHeight, GL_RGBA, GL_FLOAT, initialVelocity.data());
+				}
+				glBindTexture(GL_TEXTURE_2D, 0);
+				currentVelocity = 0;
+			}
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
 			auto const cull_mode_changed = bonobo::uiSelectCullMode("Cull mode", cull_mode);
@@ -445,6 +405,7 @@ void project::FluidSim::run() {
 			bonobo::uiSelectPolygonMode("Polygon mode", polygon_mode);
 			ImGui::Separator();
 			ImGui::Checkbox("Show basis", &show_basis);
+		
 			ImGui::SliderFloat("Basis thickness scale", &basis_thickness_scale, 0.0f, 100.0f);
 			ImGui::SliderFloat("Basis length scale", &basis_length_scale, 0.0f, 100.0f);
 		}
