@@ -8,9 +8,9 @@ uniform sampler2D pressure_tex; // p
 uniform float halfrdx; // 0.5 / gridscale
 
 //uniform ivec2 coords;
-vec4 gradient(ivec2 coords)
+void main()
 {
-	coords = ivec2(gl_FragCoord.xy);
+	ivec2 coords = ivec2(gl_FragCoord.xy);
 
 	float right = texelFetch(pressure_tex, coords + ivec2(1, 0), 0).r;
 	float left  = texelFetch(pressure_tex, coords - ivec2(1, 0), 0).r;
@@ -20,5 +20,5 @@ vec4 gradient(ivec2 coords)
     vec4 uNew = texelFetch(source_tex, coords, 0);
     uNew.xy -= vec2(right - left, up - down) * halfrdx;
 	
-	return uNew;
+	frag_color = uNew;
 }

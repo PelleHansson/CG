@@ -100,6 +100,49 @@ void project::FluidSim::run() {
 		LogError("Failed to load advection shader");
 		return;
 	}
+	
+	GLuint divergence_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"divergence",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/divergence.frag" }
+		},
+		divergence_shader	
+	);
+	if (divergence_shader == 0u) {
+		LogError("Failed to load divergance shader");
+		return;
+	}
+	GLuint jacobi_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"jacobi",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/jacobi.frag" }
+		},
+		jacobi_shader	
+	);
+	if (jacobi_shader == 0u) {
+		LogError("Failed to load jacobi shader");
+		return;
+	}
+	GLuint gradient_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"gradient",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/gradient.frag" }
+		},
+		gradient_shader
+	);
+	if (gradient_shader == 0u) {
+		LogError("Failed to load gradient shader");
+		return;
+	}
 
 
 	/*setting up shader uniforms*/
@@ -127,7 +170,6 @@ void project::FluidSim::run() {
 	glUniform1f(glGetUniformLocation(raycast_shader, "sheetHeight"), sheetHeight);
 
 
-	int currentVelocity = 0;
 
 
 	//ándvänds senare
@@ -142,8 +184,11 @@ void project::FluidSim::run() {
 
 
 
+	/*
+			Advection setup texture and buffer
 
-	// Set up the velocity textures and framebuffers
+			(velocity texture)
+		*/ 
 
 
 	GLuint velocityTextures[2] = { 0, 0 };
@@ -197,9 +242,144 @@ void project::FluidSim::run() {
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
+	/*
+		Divergence texture and framebuffer
 
-	
+	*/
 
+
+	GLuint divergenceTexture = 0;
+	glGenTextures(1, &divergenceTexture);
+
+	glBindTexture(GL_TEXTURE_2D, divergenceTexture);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	GLuint divergenceFBO = 0;
+	glGenFramebuffers(1, &divergenceFBO);
+
+	glBindFramebuffer(GL_FRAMEBUFFER, divergenceFBO);
+
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, divergenceTexture, 0);//attach the divergence texture to the framebuffer
+
+	GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+	glDrawBuffers(1, &drawBuffer);
+
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+		throw std::runtime_error("Divergence framebuffer is incomplete!");
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	/*
+	 Jacobi texture and framebuffer
+	*/
+
+
+	GLuint pressureTextures[2] = { 0, 0 };
+	glGenTextures(2, pressureTextures);
+
+	for (int i = 0; i < 2; ++i) {
+
+
+
+		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
+
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+	std::vector<float> initialPressure(	textureWidth* textureHeight, 0.0f); //sets them all to 0 
+
+	for (int i = 0; i < 2; ++i) {
+		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
+
+		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth, textureHeight,GL_RED,GL_FLOAT,initialPressure.data());
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	GLuint pressureFBOs[2] = { 0, 0 };
+	glGenFramebuffers(2, pressureFBOs);
+
+	for (int i = 0; i < 2; ++i) {
+
+
+		glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[i]);
+
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, pressureTextures[i], 0);//attach the pressure texture to the framebuffer
+
+		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+		glDrawBuffers(1, &drawBuffer);
+
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			throw std::runtime_error("Jacobi framebuffer is incomplete!");
+		}
+	}
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	/*
+
+	Gradient texture and framebuffer
+
+	*/
+
+	//GLuint gradientTexture = 0;
+	//glGenTextures(1, &gradientTexture);
+
+	//glBindTexture(GL_TEXTURE_2D, gradientTexture);
+
+	//glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	//glBindTexture(GL_TEXTURE_2D, 0);
+
+	//GLuint gradientFBO = 0;
+	//glGenFramebuffers(1, &gradientFBO);
+
+	//glBindFramebuffer(GL_FRAMEBUFFER, gradientFBO);
+
+	//glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gradientTexture, 0);//attach the gradient texture to the framebuffer
+
+	//GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+	//glDrawBuffers(1, &drawBuffer);
+
+	//if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+	//	throw std::runtime_error("Gradient framebuffer is incomplete!");
+	//}
+
+	//glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+
+
+
+
+
+
+
+
+
+
+
+
+	/*
+	Set up for rendering
+	*/
 
 
 	glClearDepthf(1.0f);
@@ -222,6 +402,16 @@ void project::FluidSim::run() {
 	float basis_length_scale = 1.0f;
 
 	changeCullMode(cull_mode);
+
+	const int jacobiIterations = 40; //testar fram
+
+	int currentVelocity = 0;
+	int currentPressure = 0;
+
+	float alpha = -(1.0f / (rdx * rdx));
+	float rBeta = 0.25f;
+
+
 
 	while (!glfwWindowShouldClose(window)) {
 		auto const nowTime = std::chrono::high_resolution_clock::now();
@@ -298,10 +488,53 @@ void project::FluidSim::run() {
 
 				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), dissipation);
 				bonobo::drawFullscreen();
-				glUseProgram(0);
 				currentVelocity = nextVelocity;
+				
 
 
+				//divergence
+
+				glBindFramebuffer(GL_FRAMEBUFFER, divergenceFBO);
+				glViewport(0, 0, textureWidth, textureHeight);
+				glUseProgram(divergence_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+
+				glUniform1i(glGetUniformLocation(divergence_shader, "source_tex"), 0); //send in the velocity texture to the divergence shader as source_tex
+				float halfrdx = 0.5f * rdx;
+
+				glUniform1f(glGetUniformLocation(divergence_shader, "halfrdx"),	halfrdx);
+
+				bonobo::drawFullscreen();
+
+				//jacobi solver
+
+				//loop over the jacobi iterations and solve for pressure
+				for (int i = 0; i < jacobiIterations; i++) {
+					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
+					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
+					glViewport(0, 0, textureWidth, textureHeight);
+					glUseProgram(jacobi_shader);
+
+					glActiveTexture(GL_TEXTURE0);
+					glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
+					glUniform1i(glGetUniformLocation(jacobi_shader, "source_tex"), 0);
+
+					glActiveTexture(GL_TEXTURE1);
+					glBindTexture(GL_TEXTURE_2D, divergenceTexture);
+					glUniform1i(glGetUniformLocation(jacobi_shader, "b"), 1);
+					float alpha = 1 / dt;
+					float rBeta = 1.0f / (4.0f + alpha);
+					glUniform1f(glGetUniformLocation(jacobi_shader, "alpha"), alpha);
+					glUniform1f(glGetUniformLocation(jacobi_shader, "rBeta"), rBeta);
+					bonobo::drawFullscreen();
+					currentPressure = nextPressure;
+				}
+
+
+
+				glUseProgram(0);
 			}
 
 
@@ -368,8 +601,20 @@ void project::FluidSim::run() {
 					glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
 					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, textureWidth, textureHeight, GL_RGBA, GL_FLOAT, initialVelocity.data());
 				}
-				glBindTexture(GL_TEXTURE_2D, 0);
 				currentVelocity = 0;
+
+				for (int i = 0; i < 2; ++i) {
+					glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
+
+					glTexSubImage2D(
+						GL_TEXTURE_2D, 0, 0, 0,
+						textureWidth, textureHeight,
+						GL_RED, GL_FLOAT,
+						initialPressure.data()
+					);
+				}
+				currentPressure = 0;
+				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
@@ -385,9 +630,19 @@ void project::FluidSim::run() {
 
 		glfwSwapBuffers(window);
 	}
-	
+
+
+
+
+
+
+	// Cleanup
+
 	glDeleteTextures(2, velocityTextures);
 	glDeleteFramebuffers(2, velocityFBOs);
+	glDeleteTextures(1, &divergenceTexture);
+	glDeleteFramebuffers(1, &divergenceFBO);
+
 }
 int main()
 {

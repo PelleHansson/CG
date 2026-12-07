@@ -1,6 +1,8 @@
 #version 410
 
-layout(location = 0) out vec4 frag_color;
+layout(location = 0)
+
+out vec4 frag_color;
 
 uniform sampler2D velocity_tex; // u
 uniform sampler2D source_tex;   // x: the quantity being advected
