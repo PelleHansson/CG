@@ -11,10 +11,14 @@ uniform float dissipation;  // e.g. 1.0 for velocity, <1.0 for smoke/dye
 
 void main()
 {
+	ivec2 size = textureSize(source_tex, 0);
 	ivec2 coords = ivec2(gl_FragCoord.xy);
 
 	vec2 u = texelFetch(velocity_tex, coords, 0).xy;
-	vec2 pos = vec2(coords) - dt * rdx * u;
+	vec2 pos = gl_FragCoord.xy - dt * rdx * u;
+
+
+	pos = clamp(pos,vec2(0.5),vec2(textureSize(source_tex, 0)) - vec2(0.5));
 
 	vec2 st = floor(pos - 0.5) + 0.5;
 	vec2 t  = pos - st;

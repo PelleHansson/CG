@@ -79,8 +79,24 @@ void project::FluidSim::run() {
 		raycast_shader
 	);
 
+
 	if (raycast_shader == 0u) {
 		LogError("Failed to load fullscreen shaders");
+		return;
+	}
+	GLuint advect_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"advect",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/advect.frag" }
+		},
+		advect_shader
+	);
+
+	if (advect_shader == 0u) {
+		LogError("Failed to load advection shader");
 		return;
 	}
 	//
@@ -110,7 +126,7 @@ void project::FluidSim::run() {
 			true
 		);
 		};
-
+	/*
 	const int textureWidth = 100;
 	const int textureHeight = 100;
 	float elapsed_time_s = 0.0f;
@@ -131,17 +147,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_2D, texture);
 
-	glTexImage2D(
-		GL_TEXTURE_2D,
-		0,
-		GL_RGBA8,
-		textureWidth,
-		textureHeight,
-		0,
-		GL_RGBA,
-		GL_UNSIGNED_BYTE,
-		pixels.data()
-	);
+	glTexImage2D(		GL_TEXTURE_2D,0,GL_RGBA8,textureWidth,textureHeight,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -149,11 +155,105 @@ void project::FluidSim::run() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
+	glBindTexture(GL_TEXTURE_2D, 0);*/
+
+
+
+	// Set up the velocity textures and framebuffers
+
+
+
+	const int textureWidth = 100;
+	const int textureHeight = 100;
+
+	GLuint velocityTextures[2] = { 0, 0 };
+	glGenTextures(2, velocityTextures);
+
+	for (int i = 0; i < 2; ++i) {
+		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
+		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,nullptr);
+
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	}
 	glBindTexture(GL_TEXTURE_2D, 0);
 
+	GLuint velocityFBOs[2] = { 0, 0 };
+	glGenFramebuffers(2, velocityFBOs);
 
-	// Todo: Load your geometry
+	for (int i = 0; i < 2; ++i) {
+		glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
+		glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,velocityTextures[i],0);
+
+		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+		glDrawBuffers(1, &drawBuffer);
+
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			throw std::runtime_error("Velocity framebuffer is incomplete!");
+		}
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	//float startValue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	//
+	//for (int i = 0; i < 2; ++i) {
+	//	glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
+	//
+	//	glViewport(0, 0, textureWidth, textureHeight);
+	//	glClearBufferfv(GL_COLOR, 0, startValue);
+	//}
+	//
+	//glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+
+	for (int i = 0; i < 2; ++i) {
+		glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
+		glViewport(0, 0, textureWidth, textureHeight);
+
+		std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
+
+		for (int y = 0; y < textureHeight; ++y) {
+			for (int x = 0; x < textureWidth; ++x) {
+
+				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
+				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+
+		
+				float vx = -py; //start velocity is just dependent on where it starts
+				float vy = px;
+
+				int index = y * textureWidth + x;
+				initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
+			}
+		}
+
+		glClearBufferfv(GL_COLOR, 0, glm::value_ptr(glm::vec4(0.0f)));
+		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
+		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth,textureHeight,GL_RGBA,GL_FLOAT,initialVelocity.data());
+	}
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	/*setting up shader uniforms*/
+
+	int currentVelocity = 0;
+
+	float dt = 0.16f;
+	float rdx = 1.0f;
+	float dissipation = 1.0f;
+
+
+
+
+
+
+
+
+
 
 	glClearDepthf(1.0f);
 	glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -179,9 +279,7 @@ void project::FluidSim::run() {
 		auto const nowTime = std::chrono::high_resolution_clock::now();
 		auto const deltaTimeUs = std::chrono::duration_cast<std::chrono::microseconds>(nowTime - lastTime);
 		lastTime = nowTime;
-		if (!pause_animation) {
-		//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
-		}
+		
 
 		auto& io = ImGui::GetIO();
 		inputHandler.SetUICapture(io.WantCaptureMouse, io.WantCaptureKeyboard);
@@ -223,15 +321,60 @@ void project::FluidSim::run() {
 		glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 		bonobo::changePolygonMode(polygon_mode);
 
-
+		
 		if (!shader_reload_failed)
 		{
+
+
+			if (!pause_animation) {
+				//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
+				int nextVelocity = 1 - currentVelocity; //swtich between 0 and 1 for saving the current and next velocity textures
+
+				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
+				glViewport(0, 0, textureWidth, textureHeight);
+				glUseProgram(advect_shader);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), dissipation);
+
+				bonobo::drawFullscreen();
+
+				glUseProgram(0);
+
+
+				currentVelocity = nextVelocity;
+
+
+			}
+			
+			glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+			
+			glViewport(0, 0, framebuffer_width, framebuffer_height);
+
 			glDisable(GL_DEPTH_TEST);
 			glDisable(GL_CULL_FACE);
+
 			glUseProgram(raycast_shader);
+		
+
+
 			glActiveTexture(GL_TEXTURE0);
-			glBindTexture(GL_TEXTURE_2D, texture);
+			glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+
 			glUniform1i(glGetUniformLocation(raycast_shader, "inputArray"),0);
+
+
 
 			glm::mat4 viewProjection = mCamera.GetWorldToClipMatrix();
 			glm::mat4 inverseViewProjection = glm::inverse(viewProjection);
@@ -286,7 +429,9 @@ void project::FluidSim::run() {
 
 		glfwSwapBuffers(window);
 	}
-	glDeleteTextures(1, &texture);
+	
+	glDeleteTextures(2, velocityTextures);
+	glDeleteFramebuffers(2, velocityFBOs);
 }
 int main()
 {
