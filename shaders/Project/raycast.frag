@@ -83,13 +83,10 @@ void main()
         dot(q, planeUp) / sheetHeight + 0.5
     );
 
-    if (uv.x < 0.0 || uv.x > 1.0 ||
-        uv.y < 0.0 || uv.y > 1.0)
-        discard;
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+	vec4 color = texture(inputArray, uv);
+	
 
-    frag_color = texture(inputArray, uv);
+    frag_color = color;
 }
-void advect()
-{
 
-}

@@ -103,19 +103,11 @@ void project::FluidSim::run() {
 	// Todo: Insert the creation of other shader programs.
 	//       (Check how it was done in assignment 3.)
 	//
-	glm::vec3 planePosition =
-		camera_position + glm::vec3(0.0f, 0.0f, -10.0f);
-
-	glm::vec3 planeNormal =
-		glm::normalize(camera_position - planePosition);
-
+	glm::vec3 planePosition = camera_position + glm::vec3(0.0f, 0.0f, -10.0f);
+	glm::vec3 planeNormal = glm::normalize(camera_position - planePosition);
 	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
-
-	glm::vec3 planeRight =
-		glm::normalize(glm::cross(worldUp, planeNormal));
-
-	glm::vec3 planeUp =
-		glm::normalize(glm::cross(planeNormal, planeRight));
+	glm::vec3 planeRight = glm::normalize(glm::cross(worldUp, planeNormal));
+	glm::vec3 planeUp = glm::normalize(glm::cross(planeNormal, planeRight));
 
 	float sheetWidth = 10.0f;
 	float sheetHeight = 10.0f;
@@ -161,8 +153,8 @@ void project::FluidSim::run() {
 
 	// Set up the velocity textures and framebuffers
 
-	const int textureWidth = 100;
-	const int textureHeight = 100;
+	const int textureWidth = 50;
+	const int textureHeight = 50;
 
 	GLuint velocityTextures[2] = { 0, 0 };
 	glGenTextures(2, velocityTextures);
@@ -284,7 +276,8 @@ void project::FluidSim::run() {
 
 
 	glClearDepthf(1.0f);
-	glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+	//glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+	
 	glEnable(GL_DEPTH_TEST);
 
 
