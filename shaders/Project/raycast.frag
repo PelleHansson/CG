@@ -105,7 +105,7 @@ void main()
 		else
 			color = mix(vec3(0.5), pressureColor, strength);
 	}
-
+	if(color == vec3(0,0,0))discard;
 	
     frag_color =  vec4(color, 1.0);
 }

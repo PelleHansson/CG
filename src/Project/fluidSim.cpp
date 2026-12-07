@@ -391,7 +391,7 @@ void project::FluidSim::run() {
 	auto lastTime = std::chrono::high_resolution_clock::now();
 
 	bool pause_animation = true;
-	bool use_orbit_camera = false;
+	bool use_orbit_camera = true;
 	bool showVelocity = true;
 	bool showDivergence = false;
 	bool showPressure = false;
@@ -412,7 +412,10 @@ void project::FluidSim::run() {
 	int currentVelocity = 0;
 	int currentPressure = 0;
 
-
+	float orbitYaw = 0.0f;
+	float orbitPitch = 0.0f;
+	float orbitRadius = 30.0f;
+	glm::vec2 mousePos = inputHandler.GetMousePosition();
 
 
 
@@ -428,9 +431,6 @@ void project::FluidSim::run() {
 		glfwPollEvents();
 		inputHandler.Advance();
 		mCamera.Update(deltaTimeUs, inputHandler);
-		if (use_orbit_camera) {
-			mCamera.mWorld.LookAt(glm::vec3(0.0f));
-		}
 		camera_position = mCamera.mWorld.GetTranslation();
 
 		if (inputHandler.GetKeycodeState(GLFW_KEY_R) & JUST_PRESSED) {
@@ -445,11 +445,31 @@ void project::FluidSim::run() {
 			show_logs = !show_logs;
 		if (inputHandler.GetKeycodeState(GLFW_KEY_F2) & JUST_RELEASED)
 			show_gui = !show_gui;
+
+		glm::vec2 newMousePos = inputHandler.GetMousePosition();
+		
 		if (inputHandler.GetKeycodeState(GLFW_KEY_F11) & JUST_RELEASED)
 			mWindowManager.ToggleFullscreenStatusForWindow(window);
 
 
-	
+		if (!inputHandler.IsMouseCapturedByUI() && (inputHandler.GetMouseState(GLFW_MOUSE_BUTTON_LEFT) & PRESSED)) {
+			glm::vec2 mouseDelta = mousePos - newMousePos;
+			orbitYaw += mouseDelta.x * mCamera.mMouseSensitivity.x;
+			orbitPitch += mouseDelta.y * mCamera.mMouseSensitivity.y;
+			//orbitPitch = glm::clamp(orbitPitch, 0.05f, glm::half_pi<float>() - 0.05f);
+		}
+		mousePos = newMousePos;
+		if (use_orbit_camera) {
+			glm::vec3 cameraOffset;
+			cameraOffset.x = orbitRadius * std::cos(orbitPitch) * std::sin(orbitYaw);
+			cameraOffset.y = orbitRadius * std::sin(orbitPitch);
+			cameraOffset.z = orbitRadius * std::cos(orbitPitch) * std::cos(orbitYaw);
+			mCamera.mWorld.SetTranslate(cameraOffset);
+			mCamera.mWorld.LookAt(glm::vec3(0.0f));
+		}
+		//mCamera.mWorld.LookAt(boatPos);
+
+
 		int framebuffer_width, framebuffer_height;
 		glfwGetFramebufferSize(window, &framebuffer_width, &framebuffer_height);
 		glViewport(0, 0, framebuffer_width, framebuffer_height);
