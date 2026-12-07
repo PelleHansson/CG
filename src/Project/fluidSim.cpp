@@ -161,8 +161,6 @@ void project::FluidSim::run() {
 
 	// Set up the velocity textures and framebuffers
 
-
-
 	const int textureWidth = 100;
 	const int textureHeight = 100;
 
@@ -170,14 +168,44 @@ void project::FluidSim::run() {
 	glGenTextures(2, velocityTextures);
 
 	for (int i = 0; i < 2; ++i) {
+		glViewport(0, 0, textureWidth, textureHeight);
+
+		std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
+
+		for (int y = 0; y < textureHeight; ++y) {
+			for (int x = 0; x < textureWidth; ++x) {
+
+				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
+				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+
+		
+				float vx = -py; //start velocity is just dependent on where it starts
+				float vy = px;
+
+				int index = y * textureWidth + x;
+				initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
+			}
+		}
+
 		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,nullptr);
+		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	}
+
+	// for (int i = 0; i < 2; ++i) {
+	// 	glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
+	// 	glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,nullptr);
+
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	// }
+	
 	glBindTexture(GL_TEXTURE_2D, 0);
 
 	GLuint velocityFBOs[2] = { 0, 0 };
@@ -209,34 +237,34 @@ void project::FluidSim::run() {
 	//glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 
-	for (int i = 0; i < 2; ++i) {
-		glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
-		glViewport(0, 0, textureWidth, textureHeight);
+	// for (int i = 0; i < 2; ++i) {
+	// 	glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
+	// 	glViewport(0, 0, textureWidth, textureHeight);
 
-		std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
+	// 	std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
 
-		for (int y = 0; y < textureHeight; ++y) {
-			for (int x = 0; x < textureWidth; ++x) {
+	// 	for (int y = 0; y < textureHeight; ++y) {
+	// 		for (int x = 0; x < textureWidth; ++x) {
 
-				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
-				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+	// 			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
+	// 			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
 
 		
-				float vx = -py; //start velocity is just dependent on where it starts
-				float vy = px;
+	// 			float vx = -py; //start velocity is just dependent on where it starts
+	// 			float vy = px;
 
-				int index = y * textureWidth + x;
-				initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
-			}
-		}
+	// 			int index = y * textureWidth + x;
+	// 			initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
+	// 		}
+	// 	}
 
-		glClearBufferfv(GL_COLOR, 0, glm::value_ptr(glm::vec4(0.0f)));
-		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth,textureHeight,GL_RGBA,GL_FLOAT,initialVelocity.data());
-	}
+	// 	glClearBufferfv(GL_COLOR, 0, glm::value_ptr(glm::vec4(0.0f)));
+	// 	glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
+	// 	glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth,textureHeight,GL_RGBA,GL_FLOAT,initialVelocity.data());
+	// }
 
-	glBindTexture(GL_TEXTURE_2D, 0);
-	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	// glBindTexture(GL_TEXTURE_2D, 0);
+	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 	/*setting up shader uniforms*/
 
@@ -346,6 +374,8 @@ void project::FluidSim::run() {
 				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
 
 				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), dissipation);
+
+
 
 				bonobo::drawFullscreen();
 
