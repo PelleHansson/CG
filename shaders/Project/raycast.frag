@@ -19,7 +19,13 @@ uniform vec3 planeNormal;
 uniform float sheetWidth;
 uniform float sheetHeight;
 
-uniform sampler2D inputArray;
+uniform sampler2D velocityTexture;
+uniform sampler2D divergenceTexture;
+uniform sampler2D pressureTexture;
+
+uniform bool showVelocity;
+uniform bool showDivergence;
+uniform bool showPressure;
 
 
 vec3 computeRay(vec2 ndc)
@@ -72,8 +78,35 @@ void main()
     );
 
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
-	vec4 color = texture(inputArray, uv);
+
+
+	vec3 color = vec3(0,0,0);
+
+	if (showVelocity)
+		color.xy += texture(velocityTexture, uv).xy * 0.5 + vec2(0.5,0.5);
+
+	if (showDivergence){
+		float div = texture(divergenceTexture, uv).r;
+		float strength =clamp(abs(div) * 5.0, 0.0, 1.0);
+		vec3 divColor = (div >= 0.0)   ? vec3(0.871, 0.165, 0.847) :vec3(0.294, 0.871, 0.165);
+		color.rgb += divColor * strength;
+		if (showVelocity)
+			color = mix(color, divColor, strength );
+    else
+        color = mix(vec3(0.5), divColor, strength);
+	}
+
+	if (showPressure){
+		float pressure = texture(pressureTexture, uv).r;
+		float strength =clamp(abs(pressure) * 2.0, 0.0, 1.0);
+		vec3 pressureColor = (pressure >= 0.0)   ? vec3(0.165, 0.871, 0.824) : vec3(0.843, 0.090, 0.176);
+		if (showVelocity || showDivergence)
+			color = mix(color, pressureColor, strength * 0.5);
+		else
+			color = mix(vec3(0.5), pressureColor, strength);
+	}
+
 	
-    frag_color =  color;
+    frag_color =  vec4(color, 1.0);
 }
 

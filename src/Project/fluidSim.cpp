@@ -202,8 +202,8 @@ void project::FluidSim::run() {
 			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
 
 
-			float vx = -py; //start velocity is just dependent on where it starts
-			float vy = px;
+			float vx = py; //start velocity is just dependent on where it starts
+			float vy = -px;
 
 			int index = y * textureWidth + x;
 			initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
@@ -392,6 +392,10 @@ void project::FluidSim::run() {
 
 	bool pause_animation = true;
 	bool use_orbit_camera = false;
+	bool showVelocity = true;
+	bool showDivergence = false;
+	bool showPressure = false;
+
 	auto cull_mode = bonobo::cull_mode_t::disabled;
 	auto polygon_mode = bonobo::polygon_mode_t::fill;
 	bool show_logs = true;
@@ -408,8 +412,7 @@ void project::FluidSim::run() {
 	int currentVelocity = 0;
 	int currentPressure = 0;
 
-	float alpha = -(1.0f / (rdx * rdx));
-	float rBeta = 0.25f;
+
 
 
 
@@ -465,6 +468,7 @@ void project::FluidSim::run() {
 
 
 			if (!pause_animation) {
+				glDisable(GL_BLEND);
 				//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
 
 				// Advect the velocity field
@@ -509,7 +513,8 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 				//jacobi solver
-
+				float alpha = -1.0f / (rdx * rdx);
+				float rBeta = 0.25f;
 				//loop over the jacobi iterations and solve for pressure
 				for (int i = 0; i < jacobiIterations; i++) {
 					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
@@ -524,17 +529,37 @@ void project::FluidSim::run() {
 					glActiveTexture(GL_TEXTURE1);
 					glBindTexture(GL_TEXTURE_2D, divergenceTexture);
 					glUniform1i(glGetUniformLocation(jacobi_shader, "b"), 1);
-					float alpha = 1 / dt;
-					float rBeta = 1.0f / (4.0f + alpha);
+					
 					glUniform1f(glGetUniformLocation(jacobi_shader, "alpha"), alpha);
 					glUniform1f(glGetUniformLocation(jacobi_shader, "rBeta"), rBeta);
 					bonobo::drawFullscreen();
 					currentPressure = nextPressure;
 				}
 
-
-
 				glUseProgram(0);
+
+
+
+				nextVelocity = 1 - currentVelocity;
+
+				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
+				glViewport(0, 0, textureWidth, textureHeight);
+
+				glUseProgram(gradient_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(gradient_shader, "source_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
+				glUniform1i(glGetUniformLocation(gradient_shader, "pressure_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(gradient_shader, "halfrdx"),0.5f * rdx);
+
+				bonobo::drawFullscreen();
+
+				currentVelocity = nextVelocity;
 			}
 
 
@@ -552,16 +577,25 @@ void project::FluidSim::run() {
 
 
 			glActiveTexture(GL_TEXTURE0);
-
-			// now the current velocity texture is bound to GL_TEXTURE0, so we can use it in the raycasting shader
-			// good idea to change it when we test the other ones like pressure 
 			glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+			glUniform1i(glGetUniformLocation(raycast_shader, "velocityTexture"),0);
 
-			glEnable(GL_BLEND);
+			glActiveTexture(GL_TEXTURE1);
+			glBindTexture(GL_TEXTURE_2D, divergenceTexture);
+			glUniform1i(glGetUniformLocation(raycast_shader, "divergenceTexture"), 1);
+
+			glActiveTexture(GL_TEXTURE2);
+			glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
+			glUniform1i(glGetUniformLocation(raycast_shader, "pressureTexture"), 2);
+
+			glUniform1i(glGetUniformLocation(raycast_shader, "showVelocity"), showVelocity);
+			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
+			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
+
+		/*	glEnable(GL_BLEND);
 			glBlendEquation(GL_FUNC_ADD);
-			glBlendFunc(GL_ONE, GL_ONE);
+			glBlendFunc(GL_ONE, GL_ONE);*/
 
-			glUniform1i(glGetUniformLocation(raycast_shader, "inputArray"),0);
 
 
 
@@ -616,8 +650,17 @@ void project::FluidSim::run() {
 				currentPressure = 0;
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
+
+			ImGui::Separator();
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
+			ImGui::Text("Texture Display");
+
+			ImGui::Checkbox("Velocity", &showVelocity);
+			ImGui::Checkbox("Divergence", &showDivergence);
+			ImGui::Checkbox("Pressure", &showPressure);
+
+			
 			
 		}
 		ImGui::End();
@@ -642,6 +685,10 @@ void project::FluidSim::run() {
 	glDeleteFramebuffers(2, velocityFBOs);
 	glDeleteTextures(1, &divergenceTexture);
 	glDeleteFramebuffers(1, &divergenceFBO);
+	glDeleteTextures(2, pressureTextures);
+	glDeleteFramebuffers(2, pressureFBOs);
+
+
 
 }
 int main()
