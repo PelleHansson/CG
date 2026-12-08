@@ -506,9 +506,9 @@ void project::FluidSim::run() {
 				glDisable(GL_BLEND);
 				//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
 
-				// Advect the velocity field
-
 				int nextVelocity = 1 - currentVelocity; //swtich between 0 and 1 for saving the current and next velocity textures
+
+				//Boundary
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
 				glViewport(0, 0, textureWidth, textureHeight);
@@ -523,6 +523,10 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 				currentVelocity = nextVelocity;
+
+				nextVelocity = 1 - currentVelocity;
+
+				// Advect the velocity field
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
 				glViewport(0, 0, textureWidth, textureHeight);
@@ -602,7 +606,22 @@ void project::FluidSim::run() {
 
 				glUseProgram(0);
 
+				//Boundary
+				nextVelocity = 1 - currentVelocity;
 
+				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
+				glViewport(0, 0, textureWidth, textureHeight);
+				glUseProgram(boundary_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), -1);
+
+				bonobo::drawFullscreen();
+
+				currentVelocity = nextVelocity;
 
 				nextVelocity = 1 - currentVelocity;
 
