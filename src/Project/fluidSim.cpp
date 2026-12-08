@@ -235,7 +235,7 @@ void project::FluidSim::run() {
 			float vy = -px;
 
 			int index = y * textureWidth + x;
-			initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
+			//initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
 		}
 	}
 
@@ -380,9 +380,7 @@ void project::FluidSim::run() {
 			if (c2 < 0.15f * 0.15f) {
 				int index = y * textureWidth + x;
 
-				initialDye[index] = glm::vec4(
-					1.0f, 0.15f, 0.02f, 1.0f
-				);
+				initialDye[index] = glm::vec4(1.0f, 0.15f, 0.02f, 1.0f);
 			}
 		}
 	}
