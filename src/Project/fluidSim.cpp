@@ -144,6 +144,21 @@ void project::FluidSim::run() {
 		return;
 	}
 
+	GLuint boundary_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"boundary",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/boundary.frag" }
+		},
+		boundary_shader
+	);
+	if (boundary_shader == 0u) {
+		LogError("Failed to load boundary shader");
+		return;
+	}
+
 
 	/*setting up shader uniforms*/
 
@@ -172,7 +187,7 @@ void project::FluidSim::run() {
 
 
 
-	//ándvänds senare
+	//ï¿½ndvï¿½nds senare
 	float dt = 0.16f; //delta time, time step for the advection
 	float rdx = 1.0f; //
 	float dissipation = 1.0f; //
@@ -497,6 +512,20 @@ void project::FluidSim::run() {
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
 				glViewport(0, 0, textureWidth, textureHeight);
+				glUseProgram(boundary_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), -1);
+
+				bonobo::drawFullscreen();
+
+				currentVelocity = nextVelocity;
+
+				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
+				glViewport(0, 0, textureWidth, textureHeight);
 				glUseProgram(advect_shader);
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
@@ -538,6 +567,21 @@ void project::FluidSim::run() {
 				//loop over the jacobi iterations and solve for pressure
 				for (int i = 0; i < jacobiIterations; i++) {
 					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
+					//Boundary conditions
+					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
+					glViewport(0, 0, textureWidth, textureHeight);
+					glUseProgram(boundary_shader);
+
+					glActiveTexture(GL_TEXTURE0);
+					glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
+					glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+					glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 1);
+
+					bonobo::drawFullscreen();
+					currentPressure = nextPressure;
+
+					//Poisson
 					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
 					glViewport(0, 0, textureWidth, textureHeight);
 					glUseProgram(jacobi_shader);

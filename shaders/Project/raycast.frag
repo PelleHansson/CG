@@ -92,8 +92,8 @@ void main()
 		color.rgb += divColor * strength;
 		if (showVelocity)
 			color = mix(color, divColor, strength );
-    else
-        color = mix(vec3(0.5), divColor, strength);
+    	else
+        	color = mix(vec3(0.5), divColor, strength);
 	}
 
 	if (showPressure){
