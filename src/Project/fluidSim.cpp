@@ -608,8 +608,9 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 				currentVelocity = nextVelocity;
+				nextVelocity = 1 - currentVelocity;
 				
-								//dye pass
+				//dye pass
 				int nextDye = 1 - currentDye;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
@@ -648,11 +649,10 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 				currentDye = nextDye;
-				nextDye = 1 - currentDye;
 
-				//Dye buoyancy
+				//Dye/Velocity buoyancy
 
-				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
+				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
 				glViewport(0, 0, textureWidth, textureHeight);
 
 				glUseProgram(buoyancy_shader);
@@ -665,10 +665,19 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "temp_tex"), 1);
 
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 1.0f);
+				glActiveTexture(GL_TEXTURE2);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(buoyancy_shader, "velocity_tex"), 2);
+
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.1f);
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 1.0f);
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_shader, "planeUp"), 1, glm::value_ptr(planeUp));
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "dt"), dt);
+
+				bonobo::drawFullscreen();
+
+				currentVelocity = nextVelocity;
 
 				//divergence
 
