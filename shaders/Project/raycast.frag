@@ -22,10 +22,12 @@ uniform float sheetHeight;
 uniform sampler2D velocityTexture;
 uniform sampler2D divergenceTexture;
 uniform sampler2D pressureTexture;
+uniform sampler2D dyeTexture;
 
 uniform bool showVelocity;
 uniform bool showDivergence;
 uniform bool showPressure;
+uniform bool showDye;
 
 
 vec3 computeRay(vec2 ndc)
@@ -55,6 +57,23 @@ bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 	 return true;
 }
 
+
+vec3 velocityToColor(vec2 v) //snodde denna för att kunna representera alla riktningar
+{
+    float magnitude = length(v);
+
+    if (magnitude < 0.0001)
+        return vec3(0.0);
+
+ 
+    float angle = atan(v.y, v.x);
+	float hue = fract(angle / 6.2831853);
+
+	vec3 color = 0.5 + 0.5 * cos( 6.2831853 * (hue + vec3(0.0, -0.333333, 0.333333)));
+
+	return color * clamp(magnitude * 2.0, 0.0, 1.0);
+}
+
 void main()
 {
     vec2 ndc = fs_in.texcoord * 2.0 - 1.0;
@@ -82,8 +101,12 @@ void main()
 
 	vec3 color = vec3(0,0,0);
 
-	if (showVelocity)
-		color.xy += texture(velocityTexture, uv).xy * 0.5 + vec2(0.5,0.5);
+	if (showVelocity){
+		color.rgb += velocityToColor(texture(velocityTexture, uv).xy);
+	}
+		//color.xy += texture(velocityTexture, uv).xy * 0.5 + vec2(0.5,0.5);
+	if (showDye)
+		color.rgb += texture(dyeTexture, uv).rgb;
 
 	if (showDivergence){
 		float div = texture(divergenceTexture, uv).r;

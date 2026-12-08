@@ -188,7 +188,7 @@ void project::FluidSim::run() {
 
 
 	//�ndv�nds senare
-	float dt = 0.16f; //delta time, time step for the advection
+	float dt = 0.26f; //delta time, time step for the advection
 	float rdx = 1.0f; //
 	float dissipation = 1.0f; //
 
@@ -344,54 +344,63 @@ void project::FluidSim::run() {
 	}
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-	/*
-
-	Gradient texture and framebuffer
-
-	*/
-
-	//GLuint gradientTexture = 0;
-	//glGenTextures(1, &gradientTexture);
-
-	//glBindTexture(GL_TEXTURE_2D, gradientTexture);
-
-	//glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
-
-	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	//glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-	//glBindTexture(GL_TEXTURE_2D, 0);
-
-	//GLuint gradientFBO = 0;
-	//glGenFramebuffers(1, &gradientFBO);
-
-	//glBindFramebuffer(GL_FRAMEBUFFER, gradientFBO);
-
-	//glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gradientTexture, 0);//attach the gradient texture to the framebuffer
-
-	//GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
-	//glDrawBuffers(1, &drawBuffer);
-
-	//if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-	//	throw std::runtime_error("Gradient framebuffer is incomplete!");
-	//}
-
-	//glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 
+	//dyes
 
+	GLuint dyeTextures[2] = { 0, 0 };
+	GLuint dyeFBOs[2] = { 0, 0 };
+	int currentDye = 0;
 
+	glGenTextures(2, dyeTextures);
 
+	std::vector<glm::vec4> initialDye(textureWidth* textureHeight,glm::vec4(0.0f));
+	for (int y = 0; y < textureHeight; ++y) {
+		for (int x = 0; x < textureWidth; ++x) {
 
+			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
+			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
 
+			float c2 = px * px + py * py; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
+			if (c2 < 0.15f * 0.15f) {
+				int index = y * textureWidth + x;
 
+				initialDye[index] = glm::vec4(
+					1.0f, 0.15f, 0.02f, 1.0f
+				);
+			}
+		}
+	}
 
+	for (int i = 0; i < 2; ++i) {
+		glBindTexture(GL_TEXTURE_2D, dyeTextures[i]);
 
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialDye.data());
 
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	}
 
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	glGenFramebuffers(2, dyeFBOs);
+
+	for (int i = 0; i < 2; ++i) {
+		glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[i]);
+
+		glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,dyeTextures[i],0);
+
+		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+		glDrawBuffers(1, &drawBuffer);
+
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+			throw std::runtime_error("Dye framebuffer is incomplete!");
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	/*
 	Set up for rendering
 	*/
@@ -407,9 +416,10 @@ void project::FluidSim::run() {
 
 	bool pause_animation = true;
 	bool use_orbit_camera = true;
-	bool showVelocity = true;
+	bool showVelocity = false;
 	bool showDivergence = false;
 	bool showPressure = false;
+	bool showDye = true;
 
 	auto cull_mode = bonobo::cull_mode_t::disabled;
 	auto polygon_mode = bonobo::polygon_mode_t::fill;
@@ -585,6 +595,8 @@ void project::FluidSim::run() {
 					bonobo::drawFullscreen();
 					currentPressure = nextPressure;
 
+
+					nextPressure = 1 - currentPressure;
 					//Poisson
 					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
 					glViewport(0, 0, textureWidth, textureHeight);
@@ -643,6 +655,35 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 				currentVelocity = nextVelocity;
+
+
+				//dye pass
+				int nextDye = 1 - currentDye;
+
+				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
+				glViewport(0, 0, textureWidth, textureHeight);
+
+				glUseProgram(advect_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
+				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
+				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), 0.999f);
+
+				bonobo::drawFullscreen();
+
+				currentDye = nextDye;
+
+
+
+
 			}
 
 
@@ -670,14 +711,18 @@ void project::FluidSim::run() {
 			glActiveTexture(GL_TEXTURE2);
 			glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
 			glUniform1i(glGetUniformLocation(raycast_shader, "pressureTexture"), 2);
+			glActiveTexture(GL_TEXTURE3);
+			glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+			glUniform1i(glGetUniformLocation(raycast_shader, "dyeTexture"), 3);
 
 			glUniform1i(glGetUniformLocation(raycast_shader, "showVelocity"), showVelocity);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
+			glUniform1i(glGetUniformLocation(raycast_shader, "showDye"), showDye);	
 
-		/*	glEnable(GL_BLEND);
+			glEnable(GL_BLEND);
 			glBlendEquation(GL_FUNC_ADD);
-			glBlendFunc(GL_ONE, GL_ONE);*/
+			glBlendFunc(GL_ONE, GL_ONE);
 
 
 
@@ -723,14 +768,15 @@ void project::FluidSim::run() {
 				for (int i = 0; i < 2; ++i) {
 					glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
 
-					glTexSubImage2D(
-						GL_TEXTURE_2D, 0, 0, 0,
-						textureWidth, textureHeight,
-						GL_RED, GL_FLOAT,
-						initialPressure.data()
-					);
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureWidth, textureHeight,GL_RED, GL_FLOAT,initialPressure.data());
 				}
 				currentPressure = 0;
+
+				for (int i = 0; i < 2; ++i) {
+					glBindTexture(GL_TEXTURE_2D, dyeTextures[i]);
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureWidth, textureHeight,GL_RGBA, GL_FLOAT,initialDye.data());
+				}
+				currentDye = 0;
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 
@@ -739,6 +785,7 @@ void project::FluidSim::run() {
 			ImGui::Separator();
 			ImGui::Text("Texture Display");
 
+			ImGui::Checkbox("Dye", &showDye);
 			ImGui::Checkbox("Velocity", &showVelocity);
 			ImGui::Checkbox("Divergence", &showDivergence);
 			ImGui::Checkbox("Pressure", &showPressure);
@@ -770,6 +817,7 @@ void project::FluidSim::run() {
 	glDeleteFramebuffers(1, &divergenceFBO);
 	glDeleteTextures(2, pressureTextures);
 	glDeleteFramebuffers(2, pressureFBOs);
+
 
 
 
