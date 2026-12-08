@@ -8,7 +8,7 @@ uniform sampler2D temp_tex; // T: Temperature texture
 uniform float mass_scale; // k: mass scale factor
 uniform float scale; // sigma: scale factor
 uniform float ambient_T; //Ambient Temperature
-uniform vec3 normal; //Vertical direction ???
+uniform vec3 planeUp; // j: Vertical direction ???
 
 void main()
 {
@@ -17,5 +17,5 @@ void main()
     vec4 d = texelFetch(source_tex, coords, 0);
 	float T = texelFetch(temp_tex, coords, 0).r;
 
-	frag_color =  (-mass_scale * d + scale * (T - ambient_T));
+	frag_color =  (-mass_scale * d + scale * (T - ambient_T)) * vec4(planeUp, 1.0f);
 }

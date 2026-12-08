@@ -30,7 +30,6 @@ void main()
 	else if(tex_coord.x == 1.0f && not_top_or_bottom){
 		offset = ivec2(-1, 0);
 	}
-
 	else nScale = 1.0f;
 	
 	frag_color =  nScale * texelFetch(source_tex, coords + offset, 0);

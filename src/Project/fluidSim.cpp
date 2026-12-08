@@ -159,6 +159,20 @@ void project::FluidSim::run() {
 		return;
 	}
 
+	GLuint buoyancy_shader = 0u;
+
+	program_manager.CreateAndRegisterProgram(
+		"buoyancy",
+		{
+			{ ShaderType::vertex, "project/fullscreen.vert" },
+			{ ShaderType::fragment, "project/buoyancy.frag" }
+		},
+		buoyancy_shader
+	);
+	if (buoyancy_shader == 0u) {
+		LogError("Failed to load buoyancy shader");
+		return;
+	}
 
 	/*setting up shader uniforms*/
 
@@ -166,7 +180,7 @@ void project::FluidSim::run() {
 	glm::vec3 planeNormal = glm::vec3(0, 0, 1);
 
 	glm::vec3 planeRight = glm::vec3(1, 0, 0);
-	glm::vec3 planeUp = glm::vec3(0, 1, 0);;
+	glm::vec3 planeUp = glm::vec3(0, 1, 0);
 
 	float sheetWidth = 15.0f;
 	float sheetHeight = 15.0f;
@@ -401,6 +415,43 @@ void project::FluidSim::run() {
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+	//Temperatures
+
+	GLuint temperatureTexture = 0u;
+	float ambientTemperature = 5.0f/255.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
+	float localTemperature = 20.0f/255.0f; // idunno man 
+
+	glGenTextures(1, &temperatureTexture);
+
+	std::vector<glm::vec4> initialTemperature(textureWidth* textureHeight,glm::vec4(ambientTemperature));
+	for (int y = 0; y < textureHeight; ++y) {
+		for (int x = 0; x < textureWidth; ++x) {
+			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
+			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+
+			float c2 = px * px + py * py; //a^2 + b^2 = c^2 with center at 0 so creates a circle
+
+			if (c2 < 0.15f * 0.15f) {
+				int index = y * textureWidth + x;
+
+				initialDye[index] = glm::vec4(
+					localTemperature, 0.0f, 0.0f, 1.0f
+				);
+			}
+		}
+	}
+	glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+
 	/*
 	Set up for rendering
 	*/
@@ -555,9 +606,69 @@ void project::FluidSim::run() {
 
 				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), dissipation);
 				bonobo::drawFullscreen();
+
 				currentVelocity = nextVelocity;
 				
+								//dye pass
+				int nextDye = 1 - currentDye;
 
+				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
+				glViewport(0, 0, textureWidth, textureHeight);
+				
+				glUseProgram(boundary_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 0);
+
+				bonobo::drawFullscreen();
+
+				currentDye = nextDye;
+				nextDye = 1 - currentDye;
+
+				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
+				glViewport(0, 0, textureWidth, textureHeight);
+
+				glUseProgram(advect_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
+				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
+				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), 0.999f);
+
+				bonobo::drawFullscreen();
+
+				currentDye = nextDye;
+				nextDye = 1 - currentDye;
+
+				//Dye buoyancy
+
+				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
+				glViewport(0, 0, textureWidth, textureHeight);
+
+				glUseProgram(buoyancy_shader);
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glUniform1i(glGetUniformLocation(buoyancy_shader, "source_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+				glUniform1i(glGetUniformLocation(buoyancy_shader, "temp_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 1.0f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 1.0f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "ambient_T"), ambientTemperature);
+				glUniform3fv(glGetUniformLocation(buoyancy_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 
 				//divergence
 
@@ -656,34 +767,6 @@ void project::FluidSim::run() {
 
 				currentVelocity = nextVelocity;
 
-
-				//dye pass
-				int nextDye = 1 - currentDye;
-
-				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
-				glViewport(0, 0, textureWidth, textureHeight);
-
-				glUseProgram(advect_shader);
-
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
-				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
-
-				glActiveTexture(GL_TEXTURE1);
-				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
-				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
-
-				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
-				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
-				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), 0.999f);
-
-				bonobo::drawFullscreen();
-
-				currentDye = nextDye;
-
-
-
-
 			}
 
 
@@ -698,8 +781,6 @@ void project::FluidSim::run() {
 
 			glUseProgram(raycast_shader);
 		
-
-
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
 			glUniform1i(glGetUniformLocation(raycast_shader, "velocityTexture"),0);
@@ -783,10 +864,11 @@ void project::FluidSim::run() {
 			ImGui::Separator();
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
+
 			ImGui::SliderFloat("Timestep", &dt, 0.0f, 1.0f);
 			ImGui::Separator();
-			ImGui::Text("Texture Display");
 
+			ImGui::Text("Texture Display");
 			ImGui::Checkbox("Dye", &showDye);
 			ImGui::Checkbox("Velocity", &showVelocity);
 			ImGui::Checkbox("Divergence", &showDivergence);
