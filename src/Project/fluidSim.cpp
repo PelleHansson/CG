@@ -783,6 +783,8 @@ void project::FluidSim::run() {
 			ImGui::Separator();
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
+			ImGui::SliderFloat("Timestep", &dt, 0.0f, 1.0f);
+			ImGui::Separator();
 			ImGui::Text("Texture Display");
 
 			ImGui::Checkbox("Dye", &showDye);
