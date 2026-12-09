@@ -42,9 +42,10 @@ vec3 computeRay(vec2 ndc)
 }
 
 
-float map(vec3 point){
-	return point.length()- 1;
-}
+//float map(vec3 point){
+//	return point.length()- 1;
+//}
+//gav weird error och används inte
 
 
 
