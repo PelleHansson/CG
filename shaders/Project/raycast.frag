@@ -113,7 +113,7 @@ void main()
 	}
 		//color.xy += texture(velocityTexture, uv).xy * 0.5 + vec2(0.5,0.5);
 	if (showDye)
-		color.rgb += texture(dyeTexture, uv).rgb;
+		color.rgb += texture(dyeTexture, uv).r ;
 
 	if (showDivergence){
 		float div = texture(divergenceTexture, uv).r;

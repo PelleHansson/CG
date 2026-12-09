@@ -380,7 +380,7 @@ void project::FluidSim::run() {
 			if (c2 < 0.15f * 0.15f) {
 				int index = y * textureWidth + x;
 
-				initialDye[index] = glm::vec4(1.0f, 0.15f, 0.02f, 1.0f);
+				initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
 			}
 		}
 	}
