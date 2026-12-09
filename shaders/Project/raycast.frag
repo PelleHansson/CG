@@ -39,6 +39,13 @@ vec3 computeRay(vec2 ndc)
 	return normalize(far.xyz - near.xyz);
 }
 
+
+float map(vec3 point){
+	return point.length()- 1;
+}
+
+
+
 bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 	
 

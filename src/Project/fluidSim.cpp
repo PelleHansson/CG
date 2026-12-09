@@ -433,8 +433,7 @@ void project::FluidSim::run() {
 			if (c2 < 0.15f * 0.15f) {
 				int index = y * textureWidth + x;
 
-				initialDye[index] = glm::vec4(
-					localTemperature, 0.0f, 0.0f, 1.0f
+				initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.0f, 1.0f
 				);
 			}
 		}
@@ -867,6 +866,40 @@ void project::FluidSim::run() {
 				currentDye = 0;
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
+
+			glm::vec2 pos = glm::vec2(textureWidth / 2, textureHeight / 4); //pixel from right, bottom
+			float radius = 10; //pixels
+			glm::vec4 smokeColor = glm::vec4(1, 0, 0, 0);
+			if (ImGui::Button("add smoke")) {
+				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+
+				// Temperature texture
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+				for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, (float)textureWidth); x++) {
+					for (int y = pos.y - radius; y < pos.y + radius; y++) {
+						float dx = float(x - pos.x);
+						float dy = float(y - pos.y);
+
+						float c2 = dx * dx + dy * dy;
+
+						if (c2 <= radius * radius) {
+							int index = y * textureWidth + x;
+
+							glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+
+							glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smokeColor));
+
+							glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+
+							glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &localTemperature);
+						}
+					}
+				}
+				glBindTexture(GL_TEXTURE_2D, 0);
+			}
+
+
 
 			ImGui::Separator();
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
