@@ -282,7 +282,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_2D, divergenceTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -321,7 +321,7 @@ void project::FluidSim::run() {
 
 		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
 
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -450,6 +450,57 @@ void project::FluidSim::run() {
 	glBindTexture(GL_TEXTURE_2D, 0);
 
 	/*
+		Border texture
+	*/
+
+	GLuint boundaryTexture = 0u;
+
+	glGenTextures(1, &boundaryTexture);
+
+	std::vector<glm::vec4> initialOffsets(textureWidth* textureHeight,glm::vec4(0.0f));
+	float right = (textureWidth - 0.5f) / textureWidth * 2.0f - 1.0f;
+	float left = 0.5f / textureWidth * 2.0f - 1.0f;
+	float top = (textureHeight - 0.5f) / textureHeight * 2.0f - 1.0f;
+	float bottom = 0.5f / textureHeight * 2.0f - 1.0f;
+	for (int y = 0; y < textureHeight; ++y) {
+		float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+		bool not_top_or_bottom = py != bottom || py != top;
+
+		for (int x = 0; x < textureWidth; ++x) {
+
+			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
+			bool not_left_or_right = px != left || px != right;
+			int index = y * textureWidth + x;
+			glm::vec3 offset = glm::vec3(0.0f);
+
+			if(py == bottom && not_left_or_right){
+				offset = glm::vec3(0.0f, 1.0f, 0.0f);
+			}
+			else if(px == left && not_top_or_bottom){
+				offset = glm::vec3(1.0f, 0.0f, 0.0f);
+			}
+			else if(py == top && not_left_or_right){
+				offset = glm::vec3(0.0f, -1.0f, 0.0f);
+			}
+			else if(px == right && not_top_or_bottom){
+				offset = glm::vec3(-1.0f, 0.0f, 0.0f);
+			}
+
+			initialOffsets[index] = glm::vec4(offset, 1.0f);
+		}
+	}
+	glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	glBindTexture(GL_TEXTURE_2D, 0);
+
+	/*
 	Set up for rendering
 	*/
 
@@ -468,6 +519,7 @@ void project::FluidSim::run() {
 	bool showDivergence = false;
 	bool showPressure = false;
 	bool showDye = true;
+	bool showBoundaries = false;
 
 	auto cull_mode = bonobo::cull_mode_t::disabled;
 	auto polygon_mode = bonobo::polygon_mode_t::fill;
@@ -576,6 +628,10 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
 				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
 
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+				glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
+
 				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), -1);
 
 				bonobo::drawFullscreen();
@@ -618,6 +674,10 @@ void project::FluidSim::run() {
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
 				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+				glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 0);
 
@@ -667,7 +727,7 @@ void project::FluidSim::run() {
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "velocity_tex"), 2);
 
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.1f);
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 1.0f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 0.1f);
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "dt"), dt);
@@ -707,6 +767,10 @@ void project::FluidSim::run() {
 					glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
 					glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
 
+					glActiveTexture(GL_TEXTURE1);
+					glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+					glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
+
 					glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 1);
 
 					bonobo::drawFullscreen();
@@ -745,6 +809,10 @@ void project::FluidSim::run() {
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
 				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+				glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(boundary_shader, "scale"), -1);
 
@@ -801,11 +869,15 @@ void project::FluidSim::run() {
 			glActiveTexture(GL_TEXTURE3);
 			glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
 			glUniform1i(glGetUniformLocation(raycast_shader, "dyeTexture"), 3);
+			glActiveTexture(GL_TEXTURE4);
+			glBindTexture(GL_TEXTURE_2D, boundaryTexture);
+			glUniform1i(glGetUniformLocation(raycast_shader, "BoundaryTexture"), 4);
 
 			glUniform1i(glGetUniformLocation(raycast_shader, "showVelocity"), showVelocity);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDye"), showDye);	
+			glUniform1i(glGetUniformLocation(raycast_shader, "showBoundaries"), showBoundaries);	
 
 			glEnable(GL_BLEND);
 			glBlendEquation(GL_FUNC_ADD);
@@ -871,11 +943,11 @@ void project::FluidSim::run() {
 			float radius = 10; //pixels
 			glm::vec4 smokeColor = glm::vec4(1, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
-				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				// glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
 
-				// Temperature texture
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+				// // Temperature texture
+				// glActiveTexture(GL_TEXTURE0);
+				// glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 				for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, (float)textureWidth); x++) {
 					for (int y = pos.y - radius; y < pos.y + radius; y++) {
 						float dx = float(x - pos.x);
@@ -913,6 +985,7 @@ void project::FluidSim::run() {
 			ImGui::Checkbox("Velocity", &showVelocity);
 			ImGui::Checkbox("Divergence", &showDivergence);
 			ImGui::Checkbox("Pressure", &showPressure);
+			ImGui::Checkbox("Boundaries", &showBoundaries);
 
 			
 			
@@ -941,8 +1014,7 @@ void project::FluidSim::run() {
 	glDeleteFramebuffers(1, &divergenceFBO);
 	glDeleteTextures(2, pressureTextures);
 	glDeleteFramebuffers(2, pressureFBOs);
-
-
+	glDeleteTextures(1, &boundaryTexture);
 
 
 }

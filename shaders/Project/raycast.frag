@@ -23,11 +23,13 @@ uniform sampler2D velocityTexture;
 uniform sampler2D divergenceTexture;
 uniform sampler2D pressureTexture;
 uniform sampler2D dyeTexture;
+uniform sampler2D boundaryTexture;
 
 uniform bool showVelocity;
 uniform bool showDivergence;
 uniform bool showPressure;
 uniform bool showDye;
+uniform bool showBoundaries;
 
 
 vec3 computeRay(vec2 ndc)
@@ -65,7 +67,7 @@ bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 }
 
 
-vec3 velocityToColor(vec2 v) //snodde denna för att kunna representera alla riktningar
+vec3 velocityToColor(vec2 v) //snodde denna fï¿½r att kunna representera alla riktningar
 {
     float magnitude = length(v);
 
@@ -134,6 +136,9 @@ void main()
 			color = mix(color, pressureColor, strength * 0.5);
 		else
 			color = mix(vec3(0.5), pressureColor, strength);
+	}
+	if(showBoundaries){
+		color = texture(boundaryTexture, uv).rgb * 1/2 + 1/2;
 	}
 	if(color == vec3(0,0,0))discard;
 	
