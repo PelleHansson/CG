@@ -122,23 +122,17 @@ void main()
 		float strength =clamp(abs(div) * 5.0, 0.0, 1.0);
 		vec3 divColor = (div >= 0.0)   ? vec3(0.871, 0.165, 0.847) :vec3(0.294, 0.871, 0.165);
 		color.rgb += divColor * strength;
-		if (showVelocity)
-			color = mix(color, divColor, strength );
-    	else
-        	color = mix(vec3(0.5), divColor, strength);
+		color += divColor * strength * 1.2f;
 	}
 
 	if (showPressure){
 		float pressure = texture(pressureTexture, uv).r;
 		float strength =clamp(abs(pressure) * 2.0, 0.0, 1.0);
 		vec3 pressureColor = (pressure >= 0.0)   ? vec3(0.165, 0.871, 0.824) : vec3(0.843, 0.090, 0.176);
-		if (showVelocity || showDivergence)
-			color = mix(color, pressureColor, strength * 0.5);
-		else
-			color = mix(vec3(0.5), pressureColor, strength);
+		color += pressureColor * strength * 1.2f;
 	}
 	if(showBoundaries){
-		color = texture(boundaryTexture, uv).rgb * 1/2 + 1/2;
+		color += texture(boundaryTexture, uv).rgb * 1/2 + 1/2;
 	}
 	if(color == vec3(0,0,0))discard;
 	

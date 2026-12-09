@@ -49,7 +49,31 @@ project::FluidSim::~FluidSim()
 }
 
 
+void addSmoke(glm::vec2 pos, float radius, float textureWidth, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp ) {
+	
+	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, (float)textureWidth); x++) {
+		for (int y = pos.y - radius; y < pos.y + radius; y++) {
+			float dx = float(x - pos.x);
+			float dy = float(y - pos.y);
 
+			float c2 = dx * dx + dy * dy;
+
+			if (c2 <= radius * radius) {
+				int index = y * textureWidth + x;
+				//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
+				glm::vec4 smoke = glm::vec4( density, 0, 0, 1);
+				glBindTexture(GL_TEXTURE_2D, smokeTex);
+
+				glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
+
+				glBindTexture(GL_TEXTURE_2D, tempTex);
+
+				glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &temp);
+			}
+		}
+	}
+	glBindTexture(GL_TEXTURE_2D, 0);
+}
 void project::FluidSim::run() {
 	// Set up the camera
 	mCamera.mWorld.SetTranslate(glm::vec3(0.0f, 0.0f, 25.0f));
@@ -182,11 +206,11 @@ void project::FluidSim::run() {
 	glm::vec3 planeRight = glm::vec3(1, 0, 0);
 	glm::vec3 planeUp = glm::vec3(0, 1, 0);
 
-	float sheetWidth = 15.0f;
-	float sheetHeight = 15.0f;
+	float sheetWidth = 24.0f;
+	float sheetHeight = 24.0f;
 
-	const int textureWidth = 100;//not in shader but used for the velocity textures and framebuffers
-	const int textureHeight = 100;
+	const int textureWidth = 512;//not in shader but used for the velocity textures and framebuffers
+	const int textureHeight = 512;
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
@@ -380,7 +404,7 @@ void project::FluidSim::run() {
 			if (c2 < 0.15f * 0.15f) {
 				int index = y * textureWidth + x;
 
-				initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
+				//initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
 			}
 		}
 	}
@@ -433,8 +457,7 @@ void project::FluidSim::run() {
 			if (c2 < 0.15f * 0.15f) {
 				int index = y * textureWidth + x;
 
-				initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.0f, 1.0f
-				);
+				//initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.0f, 1.0f);
 			}
 		}
 	}
@@ -505,6 +528,8 @@ void project::FluidSim::run() {
 	*/
 
 
+
+
 	glClearDepthf(1.0f);
 	glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 	
@@ -513,12 +538,13 @@ void project::FluidSim::run() {
 
 	auto lastTime = std::chrono::high_resolution_clock::now();
 
-	bool pause_animation = true;
+	bool pause_animation = false;
 	bool use_orbit_camera = true;
 	bool showVelocity = false;
 	bool showDivergence = false;
 	bool showPressure = false;
 	bool showDye = true;
+	bool addDye = false;
 	bool showBoundaries = false;
 
 	auto cull_mode = bonobo::cull_mode_t::disabled;
@@ -941,36 +967,18 @@ void project::FluidSim::run() {
 
 			glm::vec2 pos = glm::vec2(textureWidth / 2, textureHeight / 4); //pixel from right, bottom
 			float radius = 10; //pixels
-			glm::vec4 smokeColor = glm::vec4(1, 0, 0, 0);
+			float density = 0.5f;
+			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
-				// glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
 
-				// // Temperature texture
-				// glActiveTexture(GL_TEXTURE0);
-				// glBindTexture(GL_TEXTURE_2D, temperatureTexture);
-				for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, (float)textureWidth); x++) {
-					for (int y = pos.y - radius; y < pos.y + radius; y++) {
-						float dx = float(x - pos.x);
-						float dy = float(y - pos.y);
-
-						float c2 = dx * dx + dy * dy;
-
-						if (c2 <= radius * radius) {
-							int index = y * textureWidth + x;
-
-							glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
-
-							glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smokeColor));
-
-							glBindTexture(GL_TEXTURE_2D, temperatureTexture);
-
-							glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &localTemperature);
-						}
-					}
-				}
-				glBindTexture(GL_TEXTURE_2D, 0);
+				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+				
 			}
-
+			ImGui::Checkbox("Constant smoke", &addDye);
+			if (addDye) {
+				float radius = 12;
+				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+			}
 
 
 			ImGui::Separator();
@@ -990,6 +998,7 @@ void project::FluidSim::run() {
 			
 			
 		}
+		
 		ImGui::End();
 
 		if (show_basis)
