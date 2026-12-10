@@ -992,7 +992,7 @@ void project::FluidSim::run() {
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				float radius = 12;
+				float radius = 4;
 				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 			}
 
