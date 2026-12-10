@@ -359,7 +359,7 @@ void project::FluidSim::run() {
 
 	}
 	glBindTexture(GL_TEXTURE_3D, 0);
-	std::vector<float> initialPressure(	textureDim.x* textureDim.y, 0.0f); //sets them all to 0 
+	std::vector<float> initialPressure(	textureDim.x * textureDim.y * textureDim.z, 0.0f); //sets them all to 0 
 
 	for (int i = 0; i < 2; ++i) {
 		glBindTexture(GL_TEXTURE_3D, pressureTextures[i]);
