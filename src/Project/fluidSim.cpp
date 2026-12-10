@@ -53,7 +53,7 @@ void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLui
 	
 	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
 		for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
-			for (int z = std::max(pos.x - radius, 0.0f); z < std::min(pos.z + radius, texDim.z); z++) {
+			for (int z = std::max(pos.z - radius, 0.0f); z < std::min(pos.z + radius, texDim.z); z++) {
 
 				float dx = float(x - pos.x);
 				float dy = float(y - pos.y);
@@ -212,13 +212,12 @@ void project::FluidSim::run() {
 	glm::vec3 planeRight = glm::vec3(1, 0, 0);
 	glm::vec3 planeUp = glm::vec3(0, 1, 0);
 
-	float sheetWidth = 24.0f;
-	float sheetHeight = 24.0f;
+	
 
 	
 	
-	const glm::vec3 textureDim = glm::vec3(48, 48, 48);
-	const glm::vec3 cubeDim = glm::vec3(10, 10, 10);
+	const glm::vec3 textureDim = glm::vec3(128, 128, 128);
+	const glm::vec3 cubeDim = glm::vec3(20, 20, 20);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
@@ -981,7 +980,7 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 
-			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z); //pixel from right, bottom
+			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z/2); //pixel from right, bottom
 			float radius = 10; //pixels
 			float density = 0.5f;
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
@@ -992,7 +991,7 @@ void project::FluidSim::run() {
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				float radius = 12;
+				float radius = 4;
 				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 			}
 
