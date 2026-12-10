@@ -438,7 +438,7 @@ void project::FluidSim::run() {
 		glDrawBuffers(1, &drawBuffer);
 
 		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-			throw std::runtime_error("Dye framebuffer is incomplete!");
+			throw std::runtime_error("Density framebuffer is incomplete!");
 	}
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -485,36 +485,42 @@ void project::FluidSim::run() {
 
 	glGenTextures(1, &boundaryTexture);
 
-	std::vector<glm::vec4> initialOffsets(textureWidth* textureHeight,glm::vec4(0.0f));
-	float right = (textureWidth - 0.5f) / textureWidth * 2.0f - 1.0f;
-	float left = 0.5f / textureWidth * 2.0f - 1.0f;
-	float top = (textureHeight - 0.5f) / textureHeight * 2.0f - 1.0f;
-	float bottom = 0.5f / textureHeight * 2.0f - 1.0f;
-	for (int y = 0; y < textureHeight; ++y) {
-		float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
-		bool not_top_or_bottom = py != bottom || py != top;
+	std::vector<glm::vec4> initialOffsets(textureDim.x * textureDim.y * textureDim.z ,glm::vec4(0.0f));
+	float bound_right = (textureDim.x - 0.5f) / textureDim.x * 2.0f - 1.0f;
+	float bound_left = 0.5f / textureDim.x * 2.0f - 1.0f;
 
-		for (int x = 0; x < textureWidth; ++x) {
+	float bound_top = (textureDim.y - 0.5f) / textureDim.y * 2.0f - 1.0f;
+	float bound_bottom = 0.5f / textureDim.y * 2.0f - 1.0f;
+	
+	float bound_back = (textureDim.z - 0.5f) / textureDim.z * 2.0f - 1.0f;
+	float bound_front = 0.5f / textureDim.z * 2.0f - 1.0f;
+	for (int y = 0; y < textureDim.y; ++y) {
+		float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
+		//bool not_top_or_bottom = py != bound_bottom || py != bound_top;
 
-			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
-			bool not_left_or_right = px != left || px != right;
-			int index = y * textureWidth + x;
-			glm::vec3 offset = glm::vec3(0.0f);
+		for (int x = 0; x < textureDim.x; ++x) {
+			float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+			//bool not_left_or_right = px != bound_left || px != bound_right;
 
-			if(py == bottom && not_left_or_right){
-				offset = glm::vec3(0.0f, 1.0f, 0.0f);
-			}
-			else if(px == left && not_top_or_bottom){
-				offset = glm::vec3(1.0f, 0.0f, 0.0f);
-			}
-			else if(py == top && not_left_or_right){
-				offset = glm::vec3(0.0f, -1.0f, 0.0f);
-			}
-			else if(px == right && not_top_or_bottom){
-				offset = glm::vec3(-1.0f, 0.0f, 0.0f);
-			}
+			for (int z = 0; z < textureDim.z; ++z){
+				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
+				int index = y * textureWidth + x;
+				glm::vec3 offset = glm::vec3(0.0f);
 
-			initialOffsets[index] = glm::vec4(offset, 1.0f);
+				if(py == bound_bottom) offset += glm::vec3(0.0f, 1.0f, 0.0f);
+
+				if(px == bound_left) offset += glm::vec3(1.0f, 0.0f, 0.0f);
+
+				if(py == bound_top) offset += glm::vec3(0.0f, -1.0f, 0.0f);
+
+				if(px == bound_right) offset += glm::vec3(-1.0f, 0.0f, 0.0f);
+
+				if(pz == bound_front) offset += glm::vec3(0.0f, 0.0f, 1.0f);
+
+				if(pz == bound_back) offset += glm::vec3(0.0f, 0.0f, -1.0f);
+
+				initialOffsets[index] = glm::vec4(offset, 1.0f);
+			}
 		}
 	}
 	glBindTexture(GL_TEXTURE_2D, boundaryTexture);
