@@ -119,8 +119,12 @@ void main()
 
 
 
-	//vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
-	vec4 color = vec4(0,0,0.4,1);
+	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
+
+	if(!showSmoke){
+		color = vec4(0,0,0.4,1);
+
+	}
 
 
 	
