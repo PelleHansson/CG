@@ -142,7 +142,7 @@ void project::FluidSim::run() {
 		divergence_shader	
 	);
 	if (divergence_shader == 0u) {
-		LogError("Failed to load divergance shader");
+		LogError("Failed to load divergence shader");
 		return;
 	}
 	GLuint jacobi_shader = 0u;
@@ -255,35 +255,35 @@ void project::FluidSim::run() {
 	GLuint velocityTextures[2] = { 0, 0 };
 	glGenTextures(2, velocityTextures);
 
-	std::vector<glm::vec4> initialVelocity(textureDim.x * textureDim.y);
-	for (int y = 0; y < textureDim.y; ++y) {
-		for (int x = 0; x < textureDim.x; ++x) {
+	std::vector<glm::vec4> initialVelocity(textureDim.x * textureDim.y * textureDim.z);
+	// for (int y = 0; y < textureDim.y; ++y) {
+	// 	for (int x = 0; x < textureDim.x; ++x) {
 
-			float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f; //set postion in the range [-1, 1]
-			float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
+	// 		float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f; //set postion in the range [-1, 1]
+	// 		float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
 
 
-			float vx = py; //start velocity is just dependent on where it starts
-			float vy = -px;
+	// 		float vx = py; //start velocity is just dependent on where it starts
+	// 		float vy = -px;
 
-			int index = y * textureDim.x + x;
-			//initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
-		}
-	}
+	// 		int index = y * textureDim.x + x;
+	// 		//initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
+	// 	}
+	// }
 
 	for (int i = 0; i < 2; ++i) {
 
-		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureDim.x,textureDim.y,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
+		glBindTexture(GL_TEXTURE_3D, velocityTextures[i]);
+		glTexImage3D(GL_TEXTURE_3D,0,GL_RGBA32F,textureDim.x,textureDim.y,textureDim.z,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
 
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	}
 
 	
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 
 	GLuint velocityFBOs[2] = { 0, 0 };
 	glGenFramebuffers(2, velocityFBOs);
@@ -291,7 +291,7 @@ void project::FluidSim::run() {
 	for (int i = 0; i < 2; ++i) {
 		glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
 
-		glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,velocityTextures[i],0);
+		glFramebufferTexture(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,velocityTextures[i],0);
 
 		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
 		glDrawBuffers(1, &drawBuffer);
@@ -312,23 +312,23 @@ void project::FluidSim::run() {
 	GLuint divergenceTexture = 0;
 	glGenTextures(1, &divergenceTexture);
 
-	glBindTexture(GL_TEXTURE_2D, divergenceTexture);
+	glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureDim.x, textureDim.y, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 
 	GLuint divergenceFBO = 0;
 	glGenFramebuffers(1, &divergenceFBO);
 
 	glBindFramebuffer(GL_FRAMEBUFFER, divergenceFBO);
 
-	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, divergenceTexture, 0);//attach the divergence texture to the framebuffer
+	glFramebufferTexture(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, divergenceTexture, 0);//attach the divergence texture to the framebuffer
 
 	GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
 	glDrawBuffers(1, &drawBuffer);
@@ -349,27 +349,25 @@ void project::FluidSim::run() {
 
 	for (int i = 0; i < 2; ++i) {
 
+		glBindTexture(GL_TEXTURE_3D, pressureTextures[i]);
 
+		glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
-		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
-
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureDim.x, textureDim.y, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
-
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
 	}
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 	std::vector<float> initialPressure(	textureDim.x* textureDim.y, 0.0f); //sets them all to 0 
 
 	for (int i = 0; i < 2; ++i) {
-		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
+		glBindTexture(GL_TEXTURE_3D, pressureTextures[i]);
 
-		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureDim.x, textureDim.y,GL_RED,GL_FLOAT,initialPressure.data());
+		glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED,GL_FLOAT,initialPressure.data());
 	}
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 
 	GLuint pressureFBOs[2] = { 0, 0 };
 	glGenFramebuffers(2, pressureFBOs);
@@ -379,7 +377,7 @@ void project::FluidSim::run() {
 
 		glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[i]);
 
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, pressureTextures[i], 0);//attach the pressure texture to the framebuffer
+		glFramebufferTexture(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, pressureTextures[i], 0);//attach the pressure texture to the framebuffer
 
 		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
 		glDrawBuffers(1, &drawBuffer);
@@ -431,7 +429,7 @@ void project::FluidSim::run() {
 		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 	}
 
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 
 	glGenFramebuffers(2, dyeFBOs);
 
@@ -500,17 +498,17 @@ void project::FluidSim::run() {
 	
 	float bound_back = (textureDim.z - 0.5f) / textureDim.z * 2.0f - 1.0f;
 	float bound_front = 0.5f / textureDim.z * 2.0f - 1.0f;
-	for (int y = 0; y < textureDim.y; ++y) {
-		float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
+	for (int z = 0; z < textureDim.z; ++z) {
+		float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
 		//bool not_top_or_bottom = py != bound_bottom || py != bound_top;
 
-		for (int x = 0; x < textureDim.x; ++x) {
-			float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+		for (int y = 0; y < textureDim.y; ++y) {
+			float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
 			//bool not_left_or_right = px != bound_left || px != bound_right;
 
-			for (int z = 0; z < textureDim.z; ++z){
-				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
-				int index = y * textureDim.x + x;
+			for (int x = 0; x < textureDim.x; ++x){
+				float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+				int index = z * textureDim.y * textureDim.x + y * textureDim.x + x;
 				glm::vec3 offset = glm::vec3(0.0f);
 
 				if(py == bound_bottom) offset += glm::vec3(0.0f, 1.0f, 0.0f);
@@ -529,16 +527,17 @@ void project::FluidSim::run() {
 			}
 		}
 	}
-	glBindTexture(GL_TEXTURE_2D, boundaryTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureDim.x, textureDim.y, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
+	glBindTexture(GL_TEXTURE_3D, boundaryTexture);
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
 
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	glBindTexture(GL_TEXTURE_3D, 0);
 
 	/*
 	Set up for rendering
