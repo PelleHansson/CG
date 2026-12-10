@@ -3,7 +3,7 @@
 layout(location = 0) out vec4 frag_color;
 
 
-uniform sampler2D source_tex;   // x
+uniform sampler3D source_tex;   // x
 uniform sampler2D boundary_tex;
 uniform float scale;
 
@@ -12,11 +12,11 @@ in VS_OUT {
 } vs_in;
 void main()
 {
-	ivec2 coords = ivec2(gl_FragCoord.xy);
-	ivec2 offset = ivec2(texelFetch(boundary_tex, coords, 0).xy);
+	ivec3 coords = ivec3(gl_FragCoord.xy ,0);
+	ivec3 offset = ivec3(texelFetch(boundary_tex, coords.xy, 0).xy, 0);
 	float nScale = scale;
 
-	if(offset == ivec2(0, 0)) nScale = 1.0f;
+	if(offset.xy == ivec2(0, 0)) nScale = 1.0f;
 	
 	frag_color = nScale * texelFetch(source_tex, coords + offset, 0);
 }

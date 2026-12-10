@@ -113,6 +113,7 @@ void SetIncludeThreadID(bool inc)
 
 /*----------------------------------------------------------------------------*/
 
+
 void Report(
 		unsigned int		flags,
 		const char			*file,

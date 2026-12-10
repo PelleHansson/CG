@@ -62,9 +62,9 @@ void addSmoke(glm::vec2 pos, float radius, float textureWidth, float density, GL
 				int index = y * textureWidth + x;
 				//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
 				glm::vec4 smoke = glm::vec4( density, 0, 0, 1);
-				glBindTexture(GL_TEXTURE_2D, smokeTex);
+				glBindTexture(GL_TEXTURE_3D, smokeTex);
 
-				glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
+				glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, 0,1, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
 
 				glBindTexture(GL_TEXTURE_2D, tempTex);
 
@@ -99,7 +99,7 @@ void project::FluidSim::run() {
 		"raycast",
 		{
 			{ ShaderType::vertex, "project/fullscreen.vert" },
-			{ ShaderType::fragment, "project/raycast.frag" }
+			{ ShaderType::fragment, "project/raymarch.frag" }
 		},
 		raycast_shader
 	);
@@ -209,18 +209,20 @@ void project::FluidSim::run() {
 	float sheetWidth = 24.0f;
 	float sheetHeight = 24.0f;
 
-	const int textureWidth = 512;//not in shader but used for the velocity textures and framebuffers
-	const int textureHeight = 512;
+	const int textureWidth = 48;//not in shader but used for the velocity textures and framebuffers
+	const int textureHeight = 48;
+	
+	const glm::vec3 textureDim = glm::vec3(48, 48, 48);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
-	glUniform3fv(glGetUniformLocation(raycast_shader, "planePosition"), 1, glm::value_ptr(planePosition));
-	glUniform3fv(glGetUniformLocation(raycast_shader, "planeNormal"), 1, glm::value_ptr(planeNormal));
-	glUniform3fv(glGetUniformLocation(raycast_shader, "planeRight"), 1, glm::value_ptr(planeRight));
-	glUniform3fv(glGetUniformLocation(raycast_shader, "planeUp"), 1, glm::value_ptr(planeUp));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "cubeDim"), 1, glm::value_ptr(textureDim));
+	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeNormal"), 1, glm::value_ptr(planeNormal));
+	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeRight"), 1, glm::value_ptr(planeRight));
+	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 
-	glUniform1f(glGetUniformLocation(raycast_shader, "sheetWidth"), sheetWidth);
-	glUniform1f(glGetUniformLocation(raycast_shader, "sheetHeight"), sheetHeight);
+	//glUniform1f(glGetUniformLocation(raycast_shader, "sheetWidth"), sheetWidth);
+	//glUniform1f(glGetUniformLocation(raycast_shader, "sheetHeight"), sheetHeight);
 
 
 
@@ -386,38 +388,41 @@ void project::FluidSim::run() {
 
 	//dyes
 
-	GLuint dyeTextures[2] = { 0, 0 };
+	GLuint densityTextures[2] = { 0, 0 };
 	GLuint dyeFBOs[2] = { 0, 0 };
-	int currentDye = 0;
+	int currentDensity = 0;
 
-	glGenTextures(2, dyeTextures);
+	glGenTextures(2, densityTextures);
 
-	std::vector<glm::vec4> initialDye(textureWidth* textureHeight,glm::vec4(0.0f));
-	for (int y = 0; y < textureHeight; ++y) {
-		for (int x = 0; x < textureWidth; ++x) {
+	std::vector<glm::vec4> initialDye(textureDim.x * textureDim.y * textureDim.z,glm::vec4(0.0f));
+	for (int z = 0; z < textureDim.z; ++z)
+		for (int y = 0; y < textureDim.y; ++y) {
+			for (int x = 0; x < textureDim.x; ++x) {
+			{
+				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
+				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+				float pz = (z + 0.5f) / textureHeight * 2.0f - 1.0f;
+				float c2 = px * px + py * py + pz*pz; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
-			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
-			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
-
-			float c2 = px * px + py * py; //a^2 + b^2 = c^2 with center at 0 so creates a circle
-
-			if (c2 < 0.15f * 0.15f) {
-				int index = y * textureWidth + x;
-
-				//initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
+				if (c2 < 0.15f * 0.15f) {
+				int index = z * textureDim.y * textureDim.x + y * textureDim.x *  + x ;
+				//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
+				initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
+				}
 			}
 		}
 	}
 
 	for (int i = 0; i < 2; ++i) {
-		glBindTexture(GL_TEXTURE_2D, dyeTextures[i]);
+		glBindTexture(GL_TEXTURE_3D, densityTextures[i]);
 
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialDye.data());
+		glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialDye.data());
 
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 	}
 
 	glBindTexture(GL_TEXTURE_2D, 0);
@@ -427,8 +432,8 @@ void project::FluidSim::run() {
 	for (int i = 0; i < 2; ++i) {
 		glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[i]);
 
-		glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,dyeTextures[i],0);
-
+		glFramebufferTexture(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,densityTextures[i],0);
+	
 		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
 		glDrawBuffers(1, &drawBuffer);
 
@@ -690,7 +695,7 @@ void project::FluidSim::run() {
 				nextVelocity = 1 - currentVelocity;
 				
 				//dye pass
-				int nextDye = 1 - currentDye;
+				int nextDye = 1 - currentDensity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
 				glViewport(0, 0, textureWidth, textureHeight);
@@ -698,7 +703,7 @@ void project::FluidSim::run() {
 				glUseProgram(boundary_shader);
 
 				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glBindTexture(GL_TEXTURE_3D, densityTextures[currentDensity]);
 				glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
 
 				glActiveTexture(GL_TEXTURE1);
@@ -709,8 +714,8 @@ void project::FluidSim::run() {
 
 				bonobo::drawFullscreen();
 
-				currentDye = nextDye;
-				nextDye = 1 - currentDye;
+				currentDensity = nextDye;
+				nextDye = 1 - currentDensity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
 				glViewport(0, 0, textureWidth, textureHeight);
@@ -722,7 +727,7 @@ void project::FluidSim::run() {
 				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
 
 				glActiveTexture(GL_TEXTURE1);
-				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glBindTexture(GL_TEXTURE_3D, densityTextures[currentDensity]);
 				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
@@ -731,7 +736,7 @@ void project::FluidSim::run() {
 
 				bonobo::drawFullscreen();
 
-				currentDye = nextDye;
+				currentDensity = nextDye;
 
 				//Dye/Velocity buoyancy
 
@@ -741,7 +746,7 @@ void project::FluidSim::run() {
 				glUseProgram(buoyancy_shader);
 
 				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
+				glBindTexture(GL_TEXTURE_3D, densityTextures[currentDensity]);
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "source_tex"), 0);
 
 				glActiveTexture(GL_TEXTURE1);
@@ -893,8 +898,8 @@ void project::FluidSim::run() {
 			glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
 			glUniform1i(glGetUniformLocation(raycast_shader, "pressureTexture"), 2);
 			glActiveTexture(GL_TEXTURE3);
-			glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
-			glUniform1i(glGetUniformLocation(raycast_shader, "dyeTexture"), 3);
+			glBindTexture(GL_TEXTURE_3D, densityTextures[currentDensity]);
+			glUniform1i(glGetUniformLocation(raycast_shader, "densityTexture"), 3);
 			glActiveTexture(GL_TEXTURE4);
 			glBindTexture(GL_TEXTURE_2D, boundaryTexture);
 			glUniform1i(glGetUniformLocation(raycast_shader, "BoundaryTexture"), 4);
@@ -958,10 +963,10 @@ void project::FluidSim::run() {
 				currentPressure = 0;
 
 				for (int i = 0; i < 2; ++i) {
-					glBindTexture(GL_TEXTURE_2D, dyeTextures[i]);
+					glBindTexture(GL_TEXTURE_2D, densityTextures[i]);
 					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureWidth, textureHeight,GL_RGBA, GL_FLOAT,initialDye.data());
 				}
-				currentDye = 0;
+				currentDensity = 0;
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 
@@ -971,13 +976,13 @@ void project::FluidSim::run() {
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureWidth, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 				
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
 				float radius = 12;
-				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureWidth, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 			}
 
 
