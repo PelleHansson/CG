@@ -49,27 +49,33 @@ project::FluidSim::~FluidSim()
 }
 
 
-void addSmoke(glm::vec2 pos, float radius, float textureWidth, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp ) {
+void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp ) {
 	
-	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, (float)textureWidth); x++) {
-		for (int y = pos.y - radius; y < pos.y + radius; y++) {
-			float dx = float(x - pos.x);
-			float dy = float(y - pos.y);
+	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
+		for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
+			for (int z = std::max(pos.x - radius, 0.0f); z < std::min(pos.z + radius, texDim.z); z++) {
 
-			float c2 = dx * dx + dy * dy;
+				float dx = float(x - pos.x);
+				float dy = float(y - pos.y);
+				float dz = float(z - pos.z);
+				float c2 = dx * dx + dy * dy + dz*dz ;
 
-			if (c2 <= radius * radius) {
-				int index = y * textureWidth + x;
-				//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
-				glm::vec4 smoke = glm::vec4( density, 0, 0, 1);
-				glBindTexture(GL_TEXTURE_3D, smokeTex);
+				if (c2 <= radius * radius) {
+					//int index = y * texDim.x + x;
+					//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
+					glm::vec4 smoke = glm::vec4(density, 0, 0, 1);
+					glBindTexture(GL_TEXTURE_3D, smokeTex);
 
-				glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, 0,1, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
+					glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
 
-				glBindTexture(GL_TEXTURE_2D, tempTex);
+					glBindTexture(GL_TEXTURE_2D, tempTex);
 
-				glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &temp);
+					glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &temp);
+				}
+
+
 			}
+			
 		}
 	}
 	glBindTexture(GL_TEXTURE_2D, 0);
@@ -209,8 +215,7 @@ void project::FluidSim::run() {
 	float sheetWidth = 24.0f;
 	float sheetHeight = 24.0f;
 
-	const int textureWidth = 48;//not in shader but used for the velocity textures and framebuffers
-	const int textureHeight = 48;
+	
 	
 	const glm::vec3 textureDim = glm::vec3(48, 48, 48);
 	const glm::vec3 cubeDim = glm::vec3(10, 10, 10);
@@ -250,18 +255,18 @@ void project::FluidSim::run() {
 	GLuint velocityTextures[2] = { 0, 0 };
 	glGenTextures(2, velocityTextures);
 
-	std::vector<glm::vec4> initialVelocity(textureWidth * textureHeight);
-	for (int y = 0; y < textureHeight; ++y) {
-		for (int x = 0; x < textureWidth; ++x) {
+	std::vector<glm::vec4> initialVelocity(textureDim.x * textureDim.y);
+	for (int y = 0; y < textureDim.y; ++y) {
+		for (int x = 0; x < textureDim.x; ++x) {
 
-			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f; //set postion in the range [-1, 1]
-			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+			float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f; //set postion in the range [-1, 1]
+			float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
 
 
 			float vx = py; //start velocity is just dependent on where it starts
 			float vy = -px;
 
-			int index = y * textureWidth + x;
+			int index = y * textureDim.x + x;
 			//initialVelocity[index] = glm::vec4(vx, vy, 0.0f, 0.0f);
 		}
 	}
@@ -269,7 +274,7 @@ void project::FluidSim::run() {
 	for (int i = 0; i < 2; ++i) {
 
 		glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureWidth,textureHeight,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
+		glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA32F,textureDim.x,textureDim.y,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -309,7 +314,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_2D, divergenceTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureDim.x, textureDim.y, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -348,7 +353,7 @@ void project::FluidSim::run() {
 
 		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
 
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, textureDim.x, textureDim.y, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -357,12 +362,12 @@ void project::FluidSim::run() {
 
 	}
 	glBindTexture(GL_TEXTURE_2D, 0);
-	std::vector<float> initialPressure(	textureWidth* textureHeight, 0.0f); //sets them all to 0 
+	std::vector<float> initialPressure(	textureDim.x* textureDim.y, 0.0f); //sets them all to 0 
 
 	for (int i = 0; i < 2; ++i) {
 		glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
 
-		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureWidth, textureHeight,GL_RED,GL_FLOAT,initialPressure.data());
+		glTexSubImage2D(GL_TEXTURE_2D,0,0, 0,textureDim.x, textureDim.y,GL_RED,GL_FLOAT,initialPressure.data());
 	}
 	glBindTexture(GL_TEXTURE_2D, 0);
 
@@ -452,16 +457,16 @@ void project::FluidSim::run() {
 
 	glGenTextures(1, &temperatureTexture);
 
-	std::vector<glm::vec4> initialTemperature(textureWidth* textureHeight,glm::vec4(ambientTemperature));
-	for (int y = 0; y < textureHeight; ++y) {
-		for (int x = 0; x < textureWidth; ++x) {
-			float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
-			float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
+	std::vector<glm::vec4> initialTemperature(textureDim.x* textureDim.y,glm::vec4(ambientTemperature));
+	for (int y = 0; y < textureDim.y; ++y) {
+		for (int x = 0; x < textureDim.x; ++x) {
+			float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+			float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
 
 			float c2 = px * px + py * py; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
 			if (c2 < 0.15f * 0.15f) {
-				int index = y * textureWidth + x;
+				int index = y * textureDim.x + x;
 
 				//initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.0f, 1.0f);
 			}
@@ -469,7 +474,7 @@ void project::FluidSim::run() {
 	}
 	glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureDim.x, textureDim.y, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -505,7 +510,7 @@ void project::FluidSim::run() {
 
 			for (int z = 0; z < textureDim.z; ++z){
 				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
-				int index = y * textureWidth + x;
+				int index = y * textureDim.x + x;
 				glm::vec3 offset = glm::vec3(0.0f);
 
 				if(py == bound_bottom) offset += glm::vec3(0.0f, 1.0f, 0.0f);
@@ -526,7 +531,7 @@ void project::FluidSim::run() {
 	}
 	glBindTexture(GL_TEXTURE_2D, boundaryTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureDim.x, textureDim.y, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -659,7 +664,7 @@ void project::FluidSim::run() {
 				//Boundary
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(boundary_shader);
 
 				glActiveTexture(GL_TEXTURE0);
@@ -681,7 +686,7 @@ void project::FluidSim::run() {
 				// Advect the velocity field
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(advect_shader);
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
@@ -705,7 +710,7 @@ void project::FluidSim::run() {
 				int nextDye = 1 - currentDensity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 				
 				glUseProgram(boundary_shader);
 
@@ -725,7 +730,7 @@ void project::FluidSim::run() {
 				nextDye = 1 - currentDensity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, dyeFBOs[nextDye]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 
 				glUseProgram(advect_shader);
 
@@ -748,7 +753,7 @@ void project::FluidSim::run() {
 				//Dye/Velocity buoyancy
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 
 				glUseProgram(buoyancy_shader);
 
@@ -777,7 +782,7 @@ void project::FluidSim::run() {
 				//divergence
 
 				glBindFramebuffer(GL_FRAMEBUFFER, divergenceFBO);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(divergence_shader);
 
 				glActiveTexture(GL_TEXTURE0);
@@ -798,7 +803,7 @@ void project::FluidSim::run() {
 					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
 					//Boundary conditions
 					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
-					glViewport(0, 0, textureWidth, textureHeight);
+					glViewport(0, 0, textureDim.x, textureDim.y);
 					glUseProgram(boundary_shader);
 
 					glActiveTexture(GL_TEXTURE0);
@@ -818,7 +823,7 @@ void project::FluidSim::run() {
 					nextPressure = 1 - currentPressure;
 					//Poisson
 					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
-					glViewport(0, 0, textureWidth, textureHeight);
+					glViewport(0, 0, textureDim.x, textureDim.y);
 					glUseProgram(jacobi_shader);
 
 					glActiveTexture(GL_TEXTURE0);
@@ -841,7 +846,7 @@ void project::FluidSim::run() {
 				nextVelocity = 1 - currentVelocity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(boundary_shader);
 
 				glActiveTexture(GL_TEXTURE0);
@@ -861,7 +866,7 @@ void project::FluidSim::run() {
 				nextVelocity = 1 - currentVelocity;
 
 				glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[nextVelocity]);
-				glViewport(0, 0, textureWidth, textureHeight);
+				glViewport(0, 0, textureDim.x, textureDim.y);
 
 				glUseProgram(gradient_shader);
 
@@ -958,38 +963,38 @@ void project::FluidSim::run() {
 			if (ImGui::Button("reset scene")) {
 				for (int i = 0; i < 2; ++i) {
 					glBindTexture(GL_TEXTURE_2D, velocityTextures[i]);
-					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, textureWidth, textureHeight, GL_RGBA, GL_FLOAT, initialVelocity.data());
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, textureDim.x, textureDim.y, GL_RGBA, GL_FLOAT, initialVelocity.data());
 				}
 				currentVelocity = 0;
 
 				for (int i = 0; i < 2; ++i) {
 					glBindTexture(GL_TEXTURE_2D, pressureTextures[i]);
 
-					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureWidth, textureHeight,GL_RED, GL_FLOAT,initialPressure.data());
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureDim.x, textureDim.y,GL_RED, GL_FLOAT,initialPressure.data());
 				}
 				currentPressure = 0;
 
 				for (int i = 0; i < 2; ++i) {
 					glBindTexture(GL_TEXTURE_2D, densityTextures[i]);
-					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureWidth, textureHeight,GL_RGBA, GL_FLOAT,initialDye.data());
+					glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,textureDim.x, textureDim.y,GL_RGBA, GL_FLOAT,initialDye.data());
 				}
 				currentDensity = 0;
 				glBindTexture(GL_TEXTURE_2D, 0);
 			}
 
-			glm::vec2 pos = glm::vec2(textureWidth / 2, textureHeight / 4); //pixel from right, bottom
+			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z); //pixel from right, bottom
 			float radius = 10; //pixels
 			float density = 0.5f;
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(pos, radius, textureWidth, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 				
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
 				float radius = 12;
-				addSmoke(pos, radius, textureWidth, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
 			}
 
 
