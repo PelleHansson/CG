@@ -213,10 +213,11 @@ void project::FluidSim::run() {
 	const int textureHeight = 48;
 	
 	const glm::vec3 textureDim = glm::vec3(48, 48, 48);
+	const glm::vec3 cubeDim = glm::vec3(10, 10, 10);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
-	glUniform3fv(glGetUniformLocation(raycast_shader, "cubeDim"), 1, glm::value_ptr(textureDim));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "cubeDim"), 1, glm::value_ptr(cubeDim));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeNormal"), 1, glm::value_ptr(planeNormal));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeRight"), 1, glm::value_ptr(planeRight));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeUp"), 1, glm::value_ptr(planeUp));
@@ -395,19 +396,19 @@ void project::FluidSim::run() {
 	glGenTextures(2, densityTextures);
 
 	std::vector<glm::vec4> initialDye(textureDim.x * textureDim.y * textureDim.z,glm::vec4(0.0f));
-	for (int z = 0; z < textureDim.z; ++z)
+	for (int z = 0; z < textureDim.z; ++z) {
 		for (int y = 0; y < textureDim.y; ++y) {
 			for (int x = 0; x < textureDim.x; ++x) {
-			{
-				float px = (x + 0.5f) / textureWidth * 2.0f - 1.0f;
-				float py = (y + 0.5f) / textureHeight * 2.0f - 1.0f;
-				float pz = (z + 0.5f) / textureHeight * 2.0f - 1.0f;
+
+				float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+				float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
+				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
 				float c2 = px * px + py * py + pz*pz; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
-				if (c2 < 0.15f * 0.15f) {
-				int index = z * textureDim.y * textureDim.x + y * textureDim.x *  + x ;
-				//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
-				initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
+				if (c2 < 0.15f * 0.15f ) {
+					int index =z * textureDim.y * textureDim.x +y * textureDim.x +x;
+					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
+					initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
 				}
 			}
 		}
@@ -549,7 +550,7 @@ void project::FluidSim::run() {
 
 	auto lastTime = std::chrono::high_resolution_clock::now();
 
-	bool pause_animation = false;
+	bool pause_animation = true;
 	bool use_orbit_camera = true;
 	bool showVelocity = false;
 	bool showDivergence = false;
@@ -878,7 +879,7 @@ void project::FluidSim::run() {
 
 				currentVelocity = nextVelocity;
 
-			}
+			}//inte pausad 
 
 
 			
@@ -913,7 +914,7 @@ void project::FluidSim::run() {
 			glUniform1i(glGetUniformLocation(raycast_shader, "showVelocity"), showVelocity);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
-			glUniform1i(glGetUniformLocation(raycast_shader, "showDye"), showDye);	
+			glUniform1i(glGetUniformLocation(raycast_shader, "showSmoke"), showDye);	
 			glUniform1i(glGetUniformLocation(raycast_shader, "showBoundaries"), showBoundaries);	
 
 			glEnable(GL_BLEND);
