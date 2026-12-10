@@ -31,6 +31,7 @@ uniform bool showDivergence;
 uniform bool showPressure;
 uniform bool showSmoke;
 
+uniform int stepCount = 100;
 
 
 vec3 computeRay(vec2 ndc)
@@ -60,12 +61,12 @@ vec3 worldToUVW(vec3 position, vec3 cubeMin, vec3 cubeMax)
     return (position - cubeMin) / (cubeMax - cubeMin);
 }
 vec4 rayMarch(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin,float hitIn, float hitOut){
-
+	
 	float t = max(hitIn, 0.0);
-	float stepSize = 1.73/512;
+	float stepSize = max(max(cubeDim.x , cubeDim.y), cubeDim.z)/stepCount;
 	vec3 accumulatedColor = vec3(0.0);
     float accumulatedAlpha = 0.0;
-	 for (int i = 0; i < 512; i++)
+	 for (int i = 0; i < stepCount; i++)
     {
         if (t > hitOut ) break;
 
