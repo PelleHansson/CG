@@ -104,8 +104,8 @@ void main()
     vec3 rayDir = computeRay(ndc);
 
 
-    vec3 q = vec3(0,0,0); //positionen
-    float t; // distansen
+    //vec3 q = vec3(0,0,0); //positionen
+    //float t; // distansen
 	vec3 cubeMin = cubePos- cubeDim * 0.5f;
 	vec3 cubeMax = cubePos + cubeDim * 0.5f;
 
@@ -119,8 +119,8 @@ void main()
 
 
 
-	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
-
+	//vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
+	vec4 color = vec4(0,0,0.4,1);
 
 
 	

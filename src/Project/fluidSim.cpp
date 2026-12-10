@@ -213,10 +213,11 @@ void project::FluidSim::run() {
 	const int textureHeight = 48;
 	
 	const glm::vec3 textureDim = glm::vec3(48, 48, 48);
+	const glm::vec3 cubeDim = glm::vec3(10, 10, 10);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
-	glUniform3fv(glGetUniformLocation(raycast_shader, "cubeDim"), 1, glm::value_ptr(textureDim));
+	glUniform3fv(glGetUniformLocation(raycast_shader, "cubeDim"), 1, glm::value_ptr(cubeDim));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeNormal"), 1, glm::value_ptr(planeNormal));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeRight"), 1, glm::value_ptr(planeRight));
 	//glUniform3fv(glGetUniformLocation(raycast_shader, "planeUp"), 1, glm::value_ptr(planeUp));
