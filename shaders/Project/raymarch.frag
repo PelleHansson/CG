@@ -14,10 +14,10 @@ uniform vec3 cameraPosition;
 uniform vec3 planePosition;
 uniform vec3 planeRight;
 uniform vec3 planeUp;
-uniform vec3 planeNormal;
+//uniform vec3 planeNormal;
 
-uniform float sheetWidth;
-uniform float sheetHeight;
+uniform vec3 cubeDim;
+
 
 uniform sampler2D velocityTexture;
 uniform sampler2D divergenceTexture;
@@ -38,11 +38,10 @@ vec3 computeRay(vec2 ndc)
 	far  /= far.w;
 	return normalize(far.xyz - near.xyz);
 }
-
-bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
+bool intersectPlane(vec3 rayDir, vec3 planeNormal, out vec3 hitPosition, out float t) {
 	
 
-	float denom = dot(ray, planeNormal);
+	float denom = dot(rayDir, planeNormal);
 
 	 if (abs(denom) < 0.0001)
         return false;
@@ -52,27 +51,27 @@ bool intersect(vec3 ray, out vec3 hitPosition, out float t) {
 	if(t < 0)
 		return false;
 
-	 hitPosition = cameraPosition + t * ray;
+	 hitPosition = cameraPosition + t * rayDir;
 
 	 return true;
 }
+void intersectCube(vec3 rayDir, vec3 cubeDim, vec3 cubePos, vec3 cameraPosition, out vec3 hitIn, out vec3 hitOut) {
+	
+	vec3 top = vec3(0,1,0);
+	vec3 bot = vec3(0, -1 , 0);
+	vec3 right = vec3 (1, 0 ,0);
+	vec3 left = vec3(-1, 0 ,0);
+	vec3 front = vec3(0, 0 ,-1);
+	vec3 back = vec3(0, 0 ,1);
 
 
-vec3 velocityToColor(vec2 v) //snodde denna för att kunna representera alla riktningar
-{
-    float magnitude = length(v);
 
-    if (magnitude < 0.0001)
-        return vec3(0.0);
 
- 
-    float angle = atan(v.y, v.x);
-	float hue = fract(angle / 6.2831853);
+	vec3 q = cubePos - cubeDim;
 
-	vec3 color = 0.5 + 0.5 * cos( 6.2831853 * (hue + vec3(0.0, -0.333333, 0.333333)));
-
-	return color * clamp(magnitude * 2.0, 0.0, 1.0);
 }
+
+
 
 void main()
 {
@@ -82,14 +81,14 @@ void main()
     farPoint /= farPoint.w;
 
     vec3 rayOrigin = cameraPosition;
-    vec3 ray = computeRay(ndc);
+    vec3 rayDir = computeRay(ndc);
 
 
     vec3 q; //positionen
     float t; // distansen
 
    
-    if(!intersect(ray ,q, t))discard;
+    if(!intersect(rayDir ,q, t))discard;
    
     vec2 uv = vec2(
         dot(q, planeRight) / sheetWidth + 0.5,
@@ -102,7 +101,7 @@ void main()
 	vec3 color = vec3(0,0,0);
 
 	if (showVelocity){
-		color.rgb += velocityToColor(texture(velocityTexture, uv).xy);
+		color.rgb += (texture(velocityTexture, uv).xy);
 	}
 		//color.xy += texture(velocityTexture, uv).xy * 0.5 + vec2(0.5,0.5);
 	if (showDye)
@@ -132,4 +131,5 @@ void main()
 	
     frag_color =  vec4(color, 1.0);
 }
+
 

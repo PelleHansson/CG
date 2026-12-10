@@ -46,6 +46,7 @@ vec3 computeRay(vec2 ndc)
 //	return point.length()- 1;
 //}
 //gav weird error och används inte
+// ja sorry började på march
 
 
 
