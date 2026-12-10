@@ -31,7 +31,7 @@ uniform bool showDivergence;
 uniform bool showPressure;
 uniform bool showSmoke;
 
-uniform int stepCount = 150;
+uniform int stepCount = 250;
 
 
 vec3 computeRay(vec2 ndc)
@@ -55,6 +55,12 @@ bool intersectCube(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin, out f
     hitOut  = min(min(tMax.x, tMax.y), tMax.z);
 	return hitOut >= max(hitIn, 0.0);
 }
+bool border(vec3 uvw){
+	float thickness = 0.08/max(max(cubeDim.x , cubeDim.y), cubeDim.z);
+	vec3 c = min(uvw, 1 - uvw);
+	
+	return c.x + c.y < thickness||c.x + c.z < thickness||c.z + c.y < thickness;
+}
 
 vec3 worldToUVW(vec3 position, vec3 cubeMin, vec3 cubeMax)
 {
@@ -63,7 +69,7 @@ vec3 worldToUVW(vec3 position, vec3 cubeMin, vec3 cubeMax)
 vec4 rayMarch(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin,float hitIn, float hitOut){
 	
 	float t = max(hitIn, 0.0);
-	float stepSize = max(max(cubeDim.x , cubeDim.y), cubeDim.z)/stepCount;
+	float stepSize = max(max(cubeDim.x , cubeDim.y), cubeDim.z) * 1.7/stepCount; //1.7 = sqrt 3 diangonalen 
 	vec3 accumulatedColor = vec3(0.0);
     float accumulatedAlpha = 0.0;
 	 for (int i = 0; i < stepCount; i++)
@@ -73,6 +79,9 @@ vec4 rayMarch(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin,float hitIn
         vec3 position = rayOrigin + rayDir * t;
 
         vec3 uvw = worldToUVW(position, cubeMin, cubeMax);
+
+		if(border(uvw))return vec4(1,1,1,1); //checks if at border
+
 
         float density = texture(densityTexture, uvw).r;
 
@@ -118,9 +127,15 @@ void main()
    
     
 
-
-
+	
+	//vec3 entryPosition = rayOrigin + rayDir * max(hitIn, 0.0);
+	//vec3 uvw = worldToUVW(entryPosition, cubeMin, cubeMax);
+	
 	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
+	//if(border(uvw)){
+	//	color = vec4(1,1,1,1);
+	//}
+
 
 	if(!showSmoke){
 		color = vec4(0,0,0.4,1);
