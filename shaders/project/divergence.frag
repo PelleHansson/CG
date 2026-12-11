@@ -6,11 +6,11 @@ out vec4 frag_color;
 
 uniform sampler3D source_tex;   // w: the quantity being diverged
 uniform float halfrdx; // 0.5 / gridscale
-
+uniform int layer;
 void main()
 {
 	ivec3 size = textureSize(source_tex, 0);
-	ivec3 coords = ivec3(gl_FragCoord.xyz);
+	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 
 	vec4 right = texelFetch(source_tex, min(coords + ivec3(1, 0, 0), size - 1), 0);
 	vec4 left  = texelFetch(source_tex, max(coords - ivec3(1, 0, 0), ivec3(0,0,0)), 0);

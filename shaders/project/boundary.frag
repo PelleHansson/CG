@@ -7,12 +7,14 @@ uniform sampler3D source_tex;   // x
 uniform sampler3D boundary_tex;
 uniform float scale;
 
+uniform int layer;
+
 in VS_OUT {
 	vec2 texcoord;
 } vs_in;
 void main()
 {
-	ivec3 coords = ivec3(gl_FragCoord.xyz);
+	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 	ivec3 offset = ivec3(texelFetch(boundary_tex, coords, 0));
 	float nScale = scale;
 

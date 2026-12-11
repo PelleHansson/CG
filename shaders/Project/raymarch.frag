@@ -16,7 +16,7 @@ uniform vec3 cameraPosition;
 //uniform vec3 planeUp;
 //uniform vec3 planeNormal;
 
-uniform vec3 cubeDim;
+uniform ivec3 cubeDim;
 uniform vec3 cubePos = vec3(0,0,0);
 
 
@@ -56,7 +56,7 @@ bool intersectCube(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin, out f
 	return hitOut >= max(hitIn, 0.0);
 }
 bool border(vec3 uvw){
-	float thickness = 0.08/max(max(cubeDim.x , cubeDim.y), cubeDim.z);
+	float thickness = 0.2/max(max(cubeDim.x , cubeDim.y), cubeDim.z);
 	vec3 c = min(uvw, 1 - uvw);
 	
 	return c.x + c.y < thickness||c.x + c.z < thickness||c.z + c.y < thickness;

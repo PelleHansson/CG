@@ -10,11 +10,12 @@ uniform float dt;
 uniform float rdx;          // 1 / grid scale
 uniform float dissipation;  // e.g. 1.0 for velocity, <1.0 for smoke/dye
 
+uniform int layer;
 
 void main()
 {
 	ivec3 size = textureSize(source_tex, 0);
-	ivec3 coords = ivec3(gl_FragCoord.xyz);
+	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 
 	vec3 u = texelFetch(velocity_tex, coords, 0).xyz;
 	vec3 pos = coords - dt * rdx * u;

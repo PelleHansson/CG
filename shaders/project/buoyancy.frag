@@ -11,9 +11,10 @@ uniform float ambient_T; //Ambient Temperature
 uniform vec3 planeUp; // j: Vertical direction ???
 uniform float dt; //time step
 
+uniform int layer;
 void main()
 {
-	ivec3 coords = ivec3(gl_FragCoord.xyz);
+	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 
 	vec3 u = texelFetch(velocity_tex, coords, 0).xyz;
 

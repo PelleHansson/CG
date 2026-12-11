@@ -7,6 +7,8 @@ uniform sampler3D source_tex;   // x: the quantity being advected
 uniform sampler3D b;
 uniform float alpha;
 uniform float rBeta;
+
+uniform int layer;
 //uniform float dt;
 //uniform float rdx;          // 1 / grid scale
 //uniform float dissipation;  // e.g. 1.0 for velocity, <1.0 for smoke/dye
@@ -15,7 +17,7 @@ uniform float rBeta;
 void main()
 {
 	ivec3 size = textureSize(source_tex, 0);
-	ivec3 coords = ivec3(gl_FragCoord.xyz);
+	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 
 	vec4 right = texelFetch(source_tex, min(coords + ivec3(1, 0, 0), size - 1), 0);
 	vec4 left  = texelFetch(source_tex, max(coords - ivec3(1, 0, 0), ivec3(0,0,0)), 0);
