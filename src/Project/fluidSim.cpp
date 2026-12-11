@@ -47,12 +47,10 @@ project::FluidSim::~FluidSim()
 
 	bonobo::deinit();
 }
-void draw3d(GLuint texture, glm::vec3 texDim , GLint layerID) {
+void draw3d(GLuint texture, glm::ivec3 texDim , GLint layerID) {
 	for (int z = 0; z < texDim.z; ++z)
 	{
 		glFramebufferTextureLayer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,texture,0,z);
-
-
 		glUniform1i(layerID, z);
 		bonobo::drawFullscreen();
 	}
@@ -78,15 +76,13 @@ void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLui
 
 					glBindTexture(GL_TEXTURE_2D, tempTex);
 
-					glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, 1, 1, GL_RED, GL_FLOAT, &temp);
+
+					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1,GL_RED, GL_FLOAT, &temp);
 				}
-
-
 			}
-			
 		}
 	}
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_3D, 0);
 }
 void project::FluidSim::run() {
 	// Set up the camera
@@ -837,7 +833,7 @@ void project::FluidSim::run() {
 
 					glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 1);
 
-					layerID = glGetUniformLocation(jacobi_shader, "layer");
+					layerID = glGetUniformLocation(boundary_shader, "layer");
 					draw3d(pressureTextures[nextPressure], textureDim, layerID);
 					currentPressure = nextPressure;
 
@@ -858,7 +854,7 @@ void project::FluidSim::run() {
 					
 					glUniform1f(glGetUniformLocation(jacobi_shader, "alpha"), alpha);
 					glUniform1f(glGetUniformLocation(jacobi_shader, "rBeta"), rBeta);
-					layerID = glGetUniformLocation(boundary_shader, "layer");
+					layerID = glGetUniformLocation(jacobi_shader, "layer");
 					draw3d(pressureTextures[nextPressure], textureDim, layerID);
 					currentPressure = nextPressure;
 				}
