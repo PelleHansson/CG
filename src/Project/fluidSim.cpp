@@ -588,7 +588,7 @@ void project::FluidSim::run() {
 
 	changeCullMode(cull_mode);
 
-	const int jacobiIterations = 20; //testar fram
+	int jacobiIterations = 2; //testar fram
 
 	// int currentVelocity = 0;
 	// int currentPressure = 0;
@@ -994,6 +994,7 @@ void project::FluidSim::run() {
 			ImGui::SliderFloat("Density", &dens, 0.0f, 1.0f);
 			ImGui::SliderFloat("Temperature", &temperature, 0.0f, 1.0f);
 			ImGui::SliderFloat("Pressure", &density, 0.0f, 1.0f);
+			ImGui::SliderInt("Poisson Steps", &jacobiIterations, 1, 40);
 			ImGui::Separator();
 
 			ImGui::Text("Smoke position");
