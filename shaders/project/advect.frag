@@ -1,43 +1,44 @@
 #version 410
 
 layout(location = 0)
-
 out vec4 frag_color;
 
-uniform sampler3D velocity_tex; // u
-uniform sampler3D source_tex;   // x: the quantity being advected
+uniform sampler3D velocity_tex;
+uniform sampler3D source_tex;
 uniform float dt;
-uniform float rdx;          // 1 / grid scale
-uniform float dissipation;  // e.g. 1.0 for velocity, <1.0 for smoke/dye
+uniform float rdx;
+uniform float dissipation;
 
 uniform int layer;
 
 void main()
 {
-	ivec3 size = textureSize(source_tex, 0);
-	ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
+    ivec3 size = textureSize(source_tex, 0);
+    ivec3 coords = ivec3(ivec2(gl_FragCoord.xy), layer);
 
-	vec3 u = texelFetch(velocity_tex, coords, 0).xyz;
-	vec3 pos = coords - dt * rdx * u;
+    vec3 u = texelFetch(velocity_tex, coords, 0).xyz;
+    vec3 pos = vec3(coords) - dt * rdx * u;
 
+    pos = clamp(pos, vec3(0.0), vec3(size) - vec3(1.0));
 
-	pos = clamp(pos,vec3(0.5),vec3(textureSize(source_tex, 0)) - vec3(0.5));
+    vec3 posf = floor(pos);
+    vec3 t = pos - posf;       
 
-	vec3 st = floor(pos - 0.5) + 0.5;
-	vec3 t  = pos - st;
-	 //f4texRECTbilerp deosnt exist in GLSL, so we have to do it manually
-	vec4 tex110  = texelFetch(source_tex, ivec3(st), 0);
-	vec4 tex210  = texelFetch(source_tex, ivec3(st) + ivec3(1, 0, 0), 0);
-	vec4 tex120  = texelFetch(source_tex, ivec3(st) + ivec3(0, 1, 0), 0);
-	vec4 tex220  = texelFetch(source_tex, ivec3(st) + ivec3(1, 1, 0), 0);
+    ivec3 i0 = ivec3(posf);
+    ivec3 i1 = min(i0 + ivec3(1), size - 1);
 
+    vec4 tex110 = texelFetch(source_tex, ivec3(i0.x, i0.y, i0.z), 0);
+    vec4 tex210 = texelFetch(source_tex, ivec3(i1.x, i0.y, i0.z), 0);
+    vec4 tex120 = texelFetch(source_tex, ivec3(i0.x, i1.y, i0.z), 0);
+    vec4 tex220 = texelFetch(source_tex, ivec3(i1.x, i1.y, i0.z), 0);
 
-	vec4 tex111 = texelFetch(source_tex, ivec3(st) + ivec3(0, 0, 1), 0);
-	vec4 tex211 = texelFetch(source_tex, ivec3(st) + ivec3(1, 0, 1), 0);
-	vec4 tex121 = texelFetch(source_tex, ivec3(st) + ivec3(0, 1, 1), 0);
-	vec4 tex221 = texelFetch(source_tex, ivec3(st) + ivec3(1, 1, 1), 0);
-	
-	vec4 bilerp = mix( mix(mix(tex110, tex210, t.x), mix(tex120, tex220, t.x), t.y), mix(mix(tex111, tex211, t.x), mix(tex121, tex221, t.x), t.y), t.z);
+    vec4 tex111 = texelFetch(source_tex, ivec3(i0.x, i0.y, i1.z), 0);
+    vec4 tex211 = texelFetch(source_tex, ivec3(i1.x, i0.y, i1.z), 0);
+    vec4 tex121 = texelFetch(source_tex, ivec3(i0.x, i1.y, i1.z), 0);
+    vec4 tex221 = texelFetch(source_tex, ivec3(i1.x, i1.y, i1.z), 0);
 
-	frag_color = dissipation * bilerp;
+    vec4 bilerp = mix( mix(mix(tex110, tex210, t.x), mix(tex120, tex220, t.x), t.y),
+                        mix(mix(tex111, tex211, t.x), mix(tex121, tex221, t.x), t.y), t.z);
+
+    frag_color = dissipation * bilerp;
 }

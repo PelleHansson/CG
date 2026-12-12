@@ -55,7 +55,7 @@ void draw3d(GLuint texture, glm::ivec3 texDim , GLint layerID) {
 		bonobo::drawFullscreen();
 	}
 }
-void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp ) {
+void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp,  GLuint& pressTex, float press) {
 	
 	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
 		for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
@@ -383,7 +383,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -540,7 +540,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, temperatureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
