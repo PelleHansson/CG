@@ -55,7 +55,7 @@ void draw3d(GLuint texture, glm::ivec3 texDim , GLint layerID) {
 		bonobo::drawFullscreen();
 	}
 }
-void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp ) {
+void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp,  GLuint& pressTex, float press) {
 	
 	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
 		for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
@@ -76,8 +76,10 @@ void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLui
 
 					glBindTexture(GL_TEXTURE_3D, tempTex);
 
-
 					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1,GL_RED, GL_FLOAT, &temp);
+					glBindTexture(GL_TEXTURE_3D, pressTex);
+
+					glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &press);
 				}
 			}
 		}
@@ -220,8 +222,8 @@ void project::FluidSim::run() {
 
 	
 	
-	const glm::ivec3 textureDim = glm::vec3(128, 128, 128);
-	const glm::ivec3 cubeDim = glm::vec3(20, 20, 20);
+	const glm::ivec3 textureDim = glm::vec3(128, 128,128);
+	const glm::ivec3 cubeDim = glm::vec3(10, 10, 10);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
@@ -317,7 +319,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -354,7 +356,7 @@ void project::FluidSim::run() {
 
 		glBindTexture(GL_TEXTURE_3D, pressureTextures[i]);
 
-		glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+		glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -480,7 +482,7 @@ void project::FluidSim::run() {
 	}
 	glBindTexture(GL_TEXTURE_3D, temperatureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -1013,13 +1015,13 @@ void project::FluidSim::run() {
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature, pressureTextures[currentPressure], density);
 				
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
 				float radius = 4;
-				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTextures[currentDensity], temperatureTexture, localTemperature, pressureTextures[currentPressure], density);
 			}
 
 
