@@ -814,7 +814,7 @@ void project::FluidSim::run() {
 
 				//jacobi solver
 				float alpha = -1.0f / (rdx * rdx);
-				float rBeta = 0.25f;
+				float rBeta = 1.0f / 6.0f;
 				//loop over the jacobi iterations and solve for pressure
 				for (int i = 0; i < jacobiIterations; i++) {
 					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
