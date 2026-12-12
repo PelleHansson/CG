@@ -402,6 +402,7 @@ void project::FluidSim::run() {
 
 	glGenTextures(2, densityTextures);
 
+	float r = 0.3f;
 	std::vector<glm::vec4> initialDye(textureDim.x * textureDim.y * textureDim.z,glm::vec4(0.0f));
 	for (int z = 0; z < textureDim.z; ++z) {
 		for (int y = 0; y < textureDim.y; ++y) {
@@ -412,7 +413,7 @@ void project::FluidSim::run() {
 				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
 				float c2 = px * px + py * py + pz*pz; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
-				if (c2 < 0.15f * 0.15f ) {
+				if (c2 < r*r ) {
 					int index =z * textureDim.y * textureDim.x +y * textureDim.x +x;
 					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
 					initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
@@ -469,7 +470,7 @@ void project::FluidSim::run() {
 				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
 				float c2 = px * px + py * py + pz * pz; //a^2 + b^2 = c^2 with center at 0 so creates a circle
 
-				if (c2 < 0.15f * 0.15f) {
+				if (c2 < r * r) {
 					int index = z * textureDim.y * textureDim.x + y * textureDim.x + x;
 					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
 					initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.00f, 1.0f);
@@ -818,27 +819,27 @@ void project::FluidSim::run() {
 				//loop over the jacobi iterations and solve for pressure
 				for (int i = 0; i < jacobiIterations; i++) {
 					int nextPressure = 1 - currentPressure; //swtich between 0 and 1 for saving the current and next pressure textures
-					//Boundary conditions
-					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
-					glViewport(0, 0, textureDim.x, textureDim.y);
-					glUseProgram(boundary_shader);
+					////Boundary conditions
+					//glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
+					//glViewport(0, 0, textureDim.x, textureDim.y);
+					//glUseProgram(boundary_shader);
 
-					glActiveTexture(GL_TEXTURE0);
-					glBindTexture(GL_TEXTURE_3D, pressureTextures[currentPressure]);
-					glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
+					//glActiveTexture(GL_TEXTURE0);
+					//glBindTexture(GL_TEXTURE_3D, pressureTextures[currentPressure]);
+					//glUniform1i(glGetUniformLocation(boundary_shader, "source_tex"), 0);
 
-					glActiveTexture(GL_TEXTURE1);
-					glBindTexture(GL_TEXTURE_3D, boundaryTexture);
-					glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
+					//glActiveTexture(GL_TEXTURE1);
+					//glBindTexture(GL_TEXTURE_3D, boundaryTexture);
+					//glUniform1i(glGetUniformLocation(boundary_shader, "boundary_tex"), 1);
 
-					glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 1);
+					//glUniform1f(glGetUniformLocation(boundary_shader, "scale"), 1);
 
-					layerID = glGetUniformLocation(boundary_shader, "layer");
-					draw3d(pressureTextures[nextPressure], textureDim, layerID);
-					currentPressure = nextPressure;
+					//layerID = glGetUniformLocation(boundary_shader, "layer");
+					//draw3d(pressureTextures[nextPressure], textureDim, layerID);
+					//currentPressure = nextPressure;
 
 
-					nextPressure = 1 - currentPressure;
+					//nextPressure = 1 - currentPressure;
 					//Poisson
 					glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[nextPressure]);
 					glViewport(0, 0, textureDim.x, textureDim.y);
@@ -851,6 +852,9 @@ void project::FluidSim::run() {
 					glActiveTexture(GL_TEXTURE1);
 					glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 					glUniform1i(glGetUniformLocation(jacobi_shader, "b"), 1);
+					glActiveTexture(GL_TEXTURE3);
+					glBindTexture(GL_TEXTURE_3D, boundaryTexture);
+					glUniform1i(glGetUniformLocation(jacobi_shader, "boundary_tex"), 1);
 					
 					glUniform1f(glGetUniformLocation(jacobi_shader, "alpha"), alpha);
 					glUniform1f(glGetUniformLocation(jacobi_shader, "rBeta"), rBeta);
