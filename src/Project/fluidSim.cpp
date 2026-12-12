@@ -1007,12 +1007,12 @@ void project::FluidSim::run() {
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, 0.0f);
 				
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, 0.0f);
 			}
 
 
