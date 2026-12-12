@@ -7,7 +7,6 @@ in VS_OUT {
 
 out vec4 frag_color;
 
-
 uniform mat4 inverseViewProjection;
 uniform vec3 cameraPosition;
 
@@ -19,7 +18,6 @@ uniform vec3 cameraPosition;
 uniform ivec3 cubeDim;
 uniform vec3 cubePos = vec3(0,0,0);
 
-
 //uniform sampler2D velocityTexture;
 //uniform sampler2D divergenceTexture;
 //uniform sampler2D pressureTexture;
@@ -30,6 +28,7 @@ uniform bool showVelocity;
 uniform bool showDivergence;
 uniform bool showPressure;
 uniform bool showSmoke;
+uniform bool showBoundaries;
 
 uniform int stepCount = 250;
 
@@ -80,7 +79,7 @@ vec4 rayMarch(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin,float hitIn
 
         vec3 uvw = worldToUVW(position, cubeMin, cubeMax);
 
-		if(border(uvw))return vec4(1,1,1,1); //checks if at border
+		if(border(uvw) && showBoundaries)return vec4(1,1,1,1); //checks if at border
 
 
         float density = texture(densityTexture, uvw).r;
@@ -132,17 +131,6 @@ void main()
 	//vec3 uvw = worldToUVW(entryPosition, cubeMin, cubeMax);
 	
 	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
-	//if(border(uvw)){
-	//	color = vec4(1,1,1,1);
-	//}
-
-
-	if(!showSmoke){
-		color = vec4(0,0,0.4,1);
-
-	}
-
-
 	
     frag_color =  color;
 }

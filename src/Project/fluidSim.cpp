@@ -353,31 +353,13 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
-	// glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F); kalla när man ska rita till texturen
-
-	// GLuint velocityFBOs[2] = { 0, 0 };
-	// glGenFramebuffers(2, velocityFBOs);
-
-	// for (int i = 0; i < 2; ++i) {
-	// 	glBindFramebuffer(GL_FRAMEBUFFER, velocityFBOs[i]);
-
-	// 	glFramebufferTexture(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,velocityTextures[i],0);
-
-	// 	GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
-	// 	glDrawBuffers(1, &drawBuffer);
-
-	// 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-	// 		throw std::runtime_error("Velocity framebuffer is incomplete!");
-	// 	}
-	// }
-
-	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	float density = 0.5f;
+	float r = 0.3;
 
 	/*
 		Divergence texture and framebuffer
 
 	*/
-
 
 	GLuint divergenceTexture = 0;
 	glGenTextures(1, &divergenceTexture);
@@ -393,26 +375,28 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
-	// GLuint divergenceFBO = 0;
-	// glGenFramebuffers(1, &divergenceFBO);
-
-	// glBindFramebuffer(GL_FRAMEBUFFER, divergenceFBO);
-
-	// glFramebufferTexture(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, divergenceTexture, 0);//attach the divergence texture to the framebuffer
-
-	// GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
-	// glDrawBuffers(1, &drawBuffer);
-
-	// if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-	// 	throw std::runtime_error("Divergence framebuffer is incomplete!");
-	// }
-
-	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
 	/*
 	 Jacobi texture and framebuffer
 	*/
 
+	std::vector<float> initialPressure(textureDim.x * textureDim.y * textureDim.z, 0.0f);
+	for (int z = 0; z < textureDim.z; ++z) {
+		for (int y = 0; y < textureDim.y; ++y) {
+			for (int x = 0; x < textureDim.x; ++x) {
+
+				float px = (x + 0.5f) / textureDim.x * 2.0f - 1.0f;
+				float py = (y + 0.5f) / textureDim.y * 2.0f - 1.0f;
+				float pz = (z + 0.5f) / textureDim.z * 2.0f - 1.0f;
+				float c2 = px * px + py * py + pz*pz; //a^2 + b^2 = c^2 with center at 0 so creates a circle
+
+				if (c2 < r * r) {
+					int index =z * textureDim.y * textureDim.x +y * textureDim.x +x;
+					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
+					//initialDye[index] = density;
+				}
+			}
+		}
+	}
 
 	GLuint pressureTexture = 0u;
 	glGenTextures(1, &pressureTexture);
@@ -429,32 +413,11 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
-	std::vector<float> initialPressure(	textureDim.x * textureDim.y * textureDim.z, 0.0f); //sets them all to 0 
-
 	glBindTexture(GL_TEXTURE_3D, pressureTexture);
 
 	glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialPressure.data());
 	
 	glBindTexture(GL_TEXTURE_3D, 0);
-
-	// GLuint pressureFBOs[2] = { 0, 0 };
-	// glGenFramebuffers(2, pressureFBOs);
-
-	// for (int i = 0; i < 2; ++i) {
-
-
-	// 	glBindFramebuffer(GL_FRAMEBUFFER, pressureFBOs[i]);
-
-	// 	glFramebufferTexture(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, pressureTextures[i], 0);//attach the pressure texture to the framebuffer
-
-	// 	GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
-	// 	glDrawBuffers(1, &drawBuffer);
-
-	// 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-	// 		throw std::runtime_error("Jacobi framebuffer is incomplete!");
-	// 	}
-	// }
-	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 	//dyes
 
@@ -464,8 +427,7 @@ void project::FluidSim::run() {
 
 	glGenTextures(1, &densityTexture);
 
-	std::vector<glm::vec4> initialDye(textureDim.x * textureDim.y * textureDim.z, glm::vec4(0.0f));
-	float r = 0.3;
+	std::vector<float> initialDye(textureDim.x * textureDim.y * textureDim.z, 0.0f);
 	for (int z = 0; z < textureDim.z; ++z) {
 		for (int y = 0; y < textureDim.y; ++y) {
 			for (int x = 0; x < textureDim.x; ++x) {
@@ -478,7 +440,7 @@ void project::FluidSim::run() {
 				if (c2 < r * r) {
 					int index =z * textureDim.y * textureDim.x +y * textureDim.x +x;
 					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
-					initialDye[index] = glm::vec4(1.0f, 0.0f, 0.00f, 1.0f);
+					initialDye[index] = density;
 				}
 			}
 		}
@@ -486,7 +448,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, densityTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RGBA, GL_FLOAT, initialDye.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, initialDye.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -496,22 +458,6 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
-	// glGenFramebuffers(2, densityFBOs);
-
-	// for (int i = 0; i < 2; ++i) {
-	// 	glBindFramebuffer(GL_FRAMEBUFFER, densityFBOs[i]);
-
-	// 	glFramebufferTexture(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,densityTextures[i],0);
-	
-	// 	GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
-	// 	glDrawBuffers(1, &drawBuffer);
-
-	// 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-	// 		throw std::runtime_error("Density framebuffer is incomplete!");
-	// }
-
-	// glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
 	//Temperatures
 
 	GLuint temperatureTexture = 0u;
@@ -520,7 +466,7 @@ void project::FluidSim::run() {
 
 	glGenTextures(1, &temperatureTexture);
 
-	std::vector<glm::vec4> initialTemperature(textureDim.x * textureDim.y * textureDim.z,glm::vec4(ambientTemperature));
+	std::vector<float> initialTemperature(textureDim.x * textureDim.y * textureDim.z, ambientTemperature);
 	for (int z = 0; z < textureDim.z; ++z) {
 		for (int y = 0; y < textureDim.y; ++y) {
 			for (int x = 0; x < textureDim.x; ++x) {
@@ -533,7 +479,7 @@ void project::FluidSim::run() {
 				if (c2 < r * r) {
 					int index = z * textureDim.y * textureDim.x + y * textureDim.x + x;
 					//xxxxxxxxx      xyxyxyyxyx  xyzxyzxyzxyz xxyzxxyzxxyz xxyyzxxyyz xxyyzz
-					initialTemperature[index] = glm::vec4(localTemperature, 0.0f, 0.0f, 1.0f);
+					initialTemperature[index] = localTemperature;
 				}
 			}
 		}
@@ -541,7 +487,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, temperatureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RED, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -646,6 +592,11 @@ void project::FluidSim::run() {
 
 	// int currentVelocity = 0;
 	// int currentPressure = 0;
+
+	float radius = 10;
+	float dens = 0.8;
+	float temperature = localTemperature;
+	glm::ivec3 smokePos = textureDim/2;
 
 	float orbitYaw = 0.0f;
 	float orbitPitch = 0.0f;
@@ -990,21 +941,19 @@ void project::FluidSim::run() {
 				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialPressure.data());
 				
 				glBindTexture(GL_TEXTURE_3D, densityTexture);
-				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RGBA, GL_FLOAT,initialDye.data());
+				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialDye.data());
 				
 				glBindTexture(GL_TEXTURE_3D, 0);
 			}
 
 			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z/2); //pixel from right, bottom
-			float radius = 15; //pixels
-			float density = 0.5f;
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, density);
+				addSmoke(smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTexture, density);
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, density);
+				addSmoke(smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTexture, density);
 			}
 
 			ImGui::Separator();
@@ -1014,12 +963,21 @@ void project::FluidSim::run() {
 			ImGui::SliderFloat("Timestep", &dt, 0.0f, 1.0f);
 			ImGui::Separator();
 
-			ImGui::Text("Texture Display");
-			ImGui::Checkbox("Dye", &showDye);
-			ImGui::Checkbox("Velocity", &showVelocity);
-			ImGui::Checkbox("Divergence", &showDivergence);
-			ImGui::Checkbox("Pressure", &showPressure);
-			ImGui::Checkbox("Boundaries", &showBoundaries);
+			ImGui::Text("Borders");
+			ImGui::Checkbox("Show", &showBoundaries);
+			ImGui::Separator();
+
+			ImGui::Text("Parameters");
+			ImGui::SliderFloat("Radius", &radius, 1.0f, 20.0f);
+			ImGui::SliderFloat("Density", &dens, 0.0f, 1.0f);
+			ImGui::SliderFloat("Temperature", &temperature, 0.0f, 1.0f);
+			ImGui::SliderFloat("Pressure", &density, 0.0f, 1.0f);
+			ImGui::Separator();
+
+			ImGui::Text("Smoke position");
+			ImGui::SliderInt("X", &smokePos.x, 0, textureDim.x);
+			ImGui::SliderInt("Y", &smokePos.y, 0, textureDim.y);
+			ImGui::SliderInt("Z", &smokePos.z, 0, textureDim.z);
 		}
 		
 		ImGui::End();
