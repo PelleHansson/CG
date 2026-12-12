@@ -477,8 +477,8 @@ void project::FluidSim::run() {
 	//Temperatures
 
 	GLuint temperatureTexture = 0u;
-	float ambientTemperature = 5.0f/255.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
-	float localTemperature = 20.0f/255.0f; // idunno man 
+	float ambientTemperature =0.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
+	float localTemperature = 1.0; // idunno man 
 
 	glGenTextures(1, &temperatureTexture);
 
@@ -620,6 +620,7 @@ void project::FluidSim::run() {
 	float radius = 10;
 	glm::ivec3 smokePos = textureDim / 2;
 	float dens = 0.8;
+	float tempature = localTemperature;
 
 	while (!glfwWindowShouldClose(window)) {
 		auto const nowTime = std::chrono::high_resolution_clock::now();
@@ -808,8 +809,8 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_3D, velocityTextures[currentVelocity]);
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "velocity_tex"), 2);
 
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.1f);
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 0.1f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.05f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 0.3f);
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "dt"), dt);
@@ -1042,16 +1043,17 @@ void project::FluidSim::run() {
 
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(smokePos, radius, textureDim, dens, densityTextures[currentDensity], temperatureTexture, localTemperature, pressureTextures[currentPressure], density);
+				addSmoke(smokePos, radius, textureDim, dens, densityTextures[currentDensity], temperatureTexture, tempature, pressureTextures[currentPressure], density);
 
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
 			
-				addSmoke(smokePos, radius, textureDim, dens, densityTextures[currentDensity], temperatureTexture, localTemperature, pressureTextures[currentPressure], density);
+				addSmoke(smokePos, radius, textureDim, dens, densityTextures[currentDensity], temperatureTexture, tempature, pressureTextures[currentPressure], density);
 			}
 			ImGui::SliderFloat("Radius",&radius ,1.0f, 20.0f);
 			ImGui::SliderFloat("Density", &dens, 0.0f, 1.0f);
+			ImGui::SliderFloat("Temp", &tempature, 0.0f, 1.0f);
 			ImGui::Separator();
 			ImGui::Text("Smoke position");
 			ImGui::SliderInt("X", &smokePos.x, 0, textureDim.x);
@@ -1069,10 +1071,10 @@ void project::FluidSim::run() {
 		
 		ImGui::End();
 
-		if (show_basis)
+		/*if (show_basis)
 			bonobo::renderBasis(basis_thickness_scale, basis_length_scale, mCamera.GetWorldToClipMatrix());
 		if (show_logs)
-			Log::View::Render();
+			Log::View::Render();*/
 		mWindowManager.RenderImGuiFrame(show_gui);
 
 		glfwSwapBuffers(window);

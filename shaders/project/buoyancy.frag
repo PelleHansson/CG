@@ -21,7 +21,7 @@ void main()
     vec4 color = texelFetch(source_tex, coords, 0);
 	float T = texelFetch(temp_tex, coords, 0).r;
 	float d = color.r;
-    vec3 F = ((-mass_scale * d + scale * (T - ambient_T)) * -planeUp) * dt; 
+    vec3 F = ((-mass_scale * d + scale * (T - ambient_T)) * planeUp) * dt; 
     
 
 	frag_color = vec4(F + u, 1.0f);
