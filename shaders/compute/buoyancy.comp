@@ -21,7 +21,7 @@ void main()
     vec4 color = imageLoad(source_tex, coords);
 	float T = imageLoad(temp_tex, coords).r;
 	float d = color.r;
-    vec3 F = ((-mass_scale * d + scale * (T - ambient_T)) * -planeUp) * dt;
+    vec3 F = ((-mass_scale * d + scale * (T - ambient_T)) * planeUp) * dt;
     
 	imageStore(velocity_tex, coords, vec4(F + u, 1.0f));
 }

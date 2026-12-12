@@ -461,8 +461,8 @@ void project::FluidSim::run() {
 	//Temperatures
 
 	GLuint temperatureTexture = 0u;
-	float ambientTemperature = 5.0f/255.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
-	float localTemperature = 20.0f/255.0f; // idunno man 
+	float ambientTemperature = 0.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
+	float localTemperature = 1.0f; // idunno man 
 
 	glGenTextures(1, &temperatureTexture);
 
@@ -765,8 +765,8 @@ void project::FluidSim::run() {
 				glBindImageTexture(2, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
 				glUniform1i(glGetUniformLocation(buoyancy_compute, "temp_tex"), 2);
 
-				glUniform1f(glGetUniformLocation(buoyancy_compute, "mass_scale"), 0.1f);
-				glUniform1f(glGetUniformLocation(buoyancy_compute, "scale"), 0.1f);
+				glUniform1f(glGetUniformLocation(buoyancy_compute, "mass_scale"), constant_mass_scale);
+				glUniform1f(glGetUniformLocation(buoyancy_compute, "scale"), 0.3f);
 				glUniform1f(glGetUniformLocation(buoyancy_compute, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_compute, "planeUp"), 1, glm::value_ptr(planeUp));
 				glUniform1f(glGetUniformLocation(buoyancy_compute, "dt"), dt);
