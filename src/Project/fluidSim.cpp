@@ -412,7 +412,7 @@ void project::FluidSim::run() {
 	for (int i = 0; i < 2; ++i) {
 		glBindTexture(GL_TEXTURE_2D, dyeTextures[i]);
 
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialDye.data());
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F,textureWidth, textureHeight, 0,GL_RED, GL_FLOAT, initialDye.data());
 
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -441,8 +441,8 @@ void project::FluidSim::run() {
 	//Temperatures
 
 	GLuint temperatureTexture = 0u;
-	float ambientTemperature = 5.0f/255.0f; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
-	float localTemperature = 20.0f/255.0f; // idunno man 
+	float ambientTemperature = 0; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
+	float localTemperature = 0.8; // idunno man 
 
 	glGenTextures(1, &temperatureTexture);
 
@@ -463,7 +463,7 @@ void project::FluidSim::run() {
 	}
 	glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F,textureWidth, textureHeight, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F,textureWidth, textureHeight, 0,GL_RED, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -752,8 +752,8 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "velocity_tex"), 2);
 
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.1f);
-				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 0.1f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "mass_scale"), 0.05f);
+				glUniform1f(glGetUniformLocation(buoyancy_shader, "scale"), 0.3f);
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_shader, "planeUp"), 1, glm::value_ptr(planeUp));
 				glUniform1f(glGetUniformLocation(buoyancy_shader, "dt"), dt);
@@ -890,7 +890,7 @@ void project::FluidSim::run() {
 			glUniform1i(glGetUniformLocation(raycast_shader, "divergenceTexture"), 1);
 
 			glActiveTexture(GL_TEXTURE2);
-			glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
+			glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 			glUniform1i(glGetUniformLocation(raycast_shader, "pressureTexture"), 2);
 			glActiveTexture(GL_TEXTURE3);
 			glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
