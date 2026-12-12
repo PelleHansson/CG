@@ -1,0 +1,45 @@
+#version 430
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+
+layout(rgba32f, binding = 0) uniform image3D velocity_tex; // u
+layout(rgba32f, binding = 1) uniform image3D source_tex;   // x: the quantity being advected
+
+uniform float dt;
+uniform float rdx;          // 1 / grid scale
+uniform float dissipation;  // e.g. 1.0 for velocity, <1.0 for smoke/dye
+
+void main()
+{
+	ivec3 size = imageSize(source_tex);
+	ivec3 coords = ivec3(gl_GlobalInvocationID.xyz);
+
+	vec3 u = imageLoad(velocity_tex, coords).xyz;
+	vec3 pos = vec3(coords) - dt * rdx * u;
+	
+	pos = clamp(pos, vec3(0.0), vec3(size) - vec3(1.0));
+
+	vec3 posf = floor(pos);
+    vec3 t = pos - posf; 
+
+	ivec3 i0 = ivec3(posf);
+    ivec3 i1 = min(i0 + ivec3(1), size - 1);
+
+	//f4texRECTbilerp deosnt exist in GLSL, so we have to do it manually
+
+	vec4 tex111 = imageLoad(source_tex, i0);
+	vec4 tex211 = imageLoad(source_tex, ivec3(i1.x, i0.y, i0.z));
+	vec4 tex121 = imageLoad(source_tex, ivec3(i0.x, i1.y, i0.z));
+	vec4 tex221 = imageLoad(source_tex, ivec3(i1.x, i1.y, i0.z));
+
+	vec4 tex112 = imageLoad(source_tex, ivec3(i0.x, i0.y, i1.z));
+	vec4 tex212 = imageLoad(source_tex, ivec3(i1.x, i0.y, i1.z));
+	vec4 tex122 = imageLoad(source_tex, ivec3(i0.x, i1.y, i1.z));
+	vec4 tex222 = imageLoad(source_tex, ivec3(i1.x, i1.y, i1.z));
+
+	vec4 bilerp_1 = mix(mix(tex111, tex211, t.x), mix(tex121, tex221, t.x), t.y);
+    vec4 bilerp_2 = mix(mix(tex112, tex212, t.x), mix(tex122, tex222, t.x), t.y);
+	vec4 trilerp = mix(bilerp_1, bilerp_2, t.z);
+
+	imageStore(source_tex, coords, dissipation * trilerp);
+}

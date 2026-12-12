@@ -1,0 +1,27 @@
+#version 430
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+
+layout(rgba32f, binding = 0) uniform image3D source_tex; // w: the quantity being diverged
+layout(rgba32f, binding = 1) uniform image3D divergence_tex;  
+
+uniform float halfrdx; // 0.5 / gridscale
+
+void main()
+{
+	ivec3 size = imageSize(source_tex);
+	ivec3 coords = ivec3(gl_GlobalInvocationID.xyz);
+
+	vec4 right = imageLoad(source_tex, min(coords + ivec3(1, 0, 0), size - 1));
+	vec4 left  = imageLoad(source_tex, max(coords - ivec3(1, 0, 0), ivec3(0,0,0)));
+	
+	vec4 up    = imageLoad(source_tex, min(coords + ivec3(0, 1, 0), size - 1));
+	vec4 down  = imageLoad(source_tex, max(coords - ivec3(0, 1, 0), ivec3(0,0,0)));
+	
+	vec4 back   = imageLoad(source_tex, min(coords + ivec3(0, 0, 1), size - 1));
+	vec4 front  = imageLoad(source_tex, max(coords - ivec3(0, 0, 1), ivec3(0,0,0)));
+
+	float div = halfrdx * ((right.x - left.x) + (up.y - down.y) + (back.z - front.z));
+
+    imageStore(divergence_tex, coords, vec4(div, 0.0, 0.0, 1.0));
+}

@@ -1,0 +1,28 @@
+#version 430
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
+
+layout(rgba32f, binding = 0) uniform image3D velocity_tex; // u
+layout(rgba32f, binding = 1) uniform image3D source_tex;   // x: dye/smoke density
+layout(rgba32f, binding = 2) uniform image3D temp_tex; // T: Temperature texture
+
+uniform float mass_scale; // k: mass scale factor
+uniform float scale; // sigma: scale factor
+uniform float ambient_T; //Ambient Temperature
+uniform vec3 planeUp; // j: Vertical direction ???
+uniform float dt; //time step
+
+void main()
+{
+	ivec3 coords = ivec3(gl_GlobalInvocationID.xyz);
+
+	vec3 u = imageLoad(velocity_tex, coords).xyz;
+
+    vec4 color = imageLoad(source_tex, coords);
+	float T = imageLoad(temp_tex, coords).r;
+	float d = color.r;
+    vec3 F = ((-mass_scale * d + scale * (T - ambient_T)) * -planeUp) * dt;
+    
+	imageStore(velocity_tex, coords, vec4(F + u, 1.0f));
+}
+
