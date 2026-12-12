@@ -74,7 +74,7 @@ void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLui
 
 					glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
 
-					glBindTexture(GL_TEXTURE_2D, tempTex);
+					glBindTexture(GL_TEXTURE_3D, tempTex);
 
 
 					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1,GL_RED, GL_FLOAT, &temp);
@@ -583,7 +583,7 @@ void project::FluidSim::run() {
 
 	changeCullMode(cull_mode);
 
-	const int jacobiIterations = 40; //testar fram
+	const int jacobiIterations = 30; //testar fram
 
 	int currentVelocity = 0;
 	int currentPressure = 0;
