@@ -712,6 +712,28 @@ void project::FluidSim::run() {
 				glMemoryBarrier(GL_ALL_BARRIER_BITS);
 				
 				bonobo::drawFullscreen();
+
+				//Ifall man vill advecta temperaturen finns nedanstående kod
+
+				// glViewport(0, 0, textureDim.x, textureDim.y);
+				// glUseProgram(advect_compute);
+
+				// glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				// glUniform1i(glGetUniformLocation(advect_compute, "velocity_tex"), 0);
+
+				// glBindImageTexture(1, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				// glUniform1i(glGetUniformLocation(advect_compute, "source_tex"), 1);
+
+				// glUniform1f(glGetUniformLocation(advect_compute, "dt"), dt);
+
+				// glUniform1f(glGetUniformLocation(advect_compute, "rdx"), rdx);
+
+				// glUniform1f(glGetUniformLocation(advect_compute, "dissipation"), dissipation);
+
+				// glDispatchCompute((unsigned int)textureDim.x/8, (unsigned int)textureDim.y/8, (unsigned int)textureDim.z/8);
+				// glMemoryBarrier(GL_ALL_BARRIER_BITS);
+				
+				// bonobo::drawFullscreen();
 				
 				//dye pass
 
