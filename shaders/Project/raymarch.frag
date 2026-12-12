@@ -28,7 +28,7 @@ uniform sampler3D densityTexture;
 
 uniform bool showVelocity;
 uniform bool showDivergence;
-uniform bool showPressure;
+uniform bool showBox;
 uniform bool showSmoke;
 
 uniform int stepCount = 250;
@@ -80,7 +80,7 @@ vec4 rayMarch(vec3 rayDir, vec3 cubeMin,vec3 cubeMax, vec3 rayOrigin,float hitIn
 
         vec3 uvw = worldToUVW(position, cubeMin, cubeMax);
 
-		if(border(uvw))return vec4(1,1,1,1); //checks if at border
+		if(showBox && border(uvw))return vec4(1,1,1,1); //checks if at border
 
 
         float density = texture(densityTexture, uvw).r;
@@ -137,10 +137,7 @@ void main()
 	//}
 
 
-	if(!showSmoke){
-		color = vec4(0,0,0.4,1);
 
-	}
 
 
 	
