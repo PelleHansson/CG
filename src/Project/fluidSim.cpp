@@ -71,12 +71,13 @@ void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLui
 					//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
 					glm::vec4 smoke = glm::vec4(density, 0, 0, 1);
 					glBindTexture(GL_TEXTURE_3D, smokeTex);
-
 					glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RGBA, GL_FLOAT, glm::value_ptr(smoke));
 
 					glBindTexture(GL_TEXTURE_3D, tempTex);
-
 					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &temp);
+
+					glBindTexture(GL_TEXTURE_3D, pressTex);
+					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &press);
 				}
 			}
 		}
@@ -383,7 +384,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -432,7 +433,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, pressureTexture);
 
-	glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED,GL_FLOAT,initialPressure.data());
+	glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialPressure.data());
 	
 	glBindTexture(GL_TEXTURE_3D, 0);
 
@@ -485,7 +486,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, densityTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialDye.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RGBA, GL_FLOAT, initialDye.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -540,7 +541,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, temperatureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -641,7 +642,7 @@ void project::FluidSim::run() {
 
 	changeCullMode(cull_mode);
 
-	const int jacobiIterations = 30; //testar fram
+	const int jacobiIterations = 20; //testar fram
 
 	// int currentVelocity = 0;
 	// int currentPressure = 0;
@@ -721,10 +722,6 @@ void project::FluidSim::run() {
 
 			if (!pause_animation) {
 				glDisable(GL_BLEND);
-				//	elapsed_time_s += std::chrono::duration<float>(deltaTimeUs).count();
-
-				// int nextVelocity = 1 - currentVelocity; //swtich between 0 and 1 for saving the current and next velocity textures
-
 				//Boundary
 
 				glViewport(0, 0, textureDim.x, textureDim.y);
@@ -777,7 +774,7 @@ void project::FluidSim::run() {
 				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
 				glUniform1i(glGetUniformLocation(boundary_compute, "boundary_tex"), 1);
 
-				glUniform1f(glGetUniformLocation(boundary_compute, "scale"), 0);
+				glUniform1f(glGetUniformLocation(boundary_compute, "scale"), 0.0f);
 
 				glDispatchCompute((unsigned int)textureDim.x/8, (unsigned int)textureDim.y/8, (unsigned int)textureDim.z/8);
 				glMemoryBarrier(GL_ALL_BARRIER_BITS);
@@ -817,7 +814,7 @@ void project::FluidSim::run() {
 				glBindImageTexture(2, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
 				glUniform1i(glGetUniformLocation(buoyancy_compute, "temp_tex"), 2);
 
-				glUniform1f(glGetUniformLocation(buoyancy_compute, "mass_scale"), constant_mass_scale);
+				glUniform1f(glGetUniformLocation(buoyancy_compute, "mass_scale"), 0.1f);
 				glUniform1f(glGetUniformLocation(buoyancy_compute, "scale"), 0.1f);
 				glUniform1f(glGetUniformLocation(buoyancy_compute, "ambient_T"), ambientTemperature);
 				glUniform3fv(glGetUniformLocation(buoyancy_compute, "planeUp"), 1, glm::value_ptr(planeUp));
@@ -868,7 +865,7 @@ void project::FluidSim::run() {
 					
 					glUniform1f(glGetUniformLocation(jacobi_compute, "alpha"), alpha);
 					glUniform1f(glGetUniformLocation(jacobi_compute, "rBeta"), rBeta);
-					glUniform1f(glGetUniformLocation(jacobi_compute, "boundary_scale"), 1.0f);
+					glUniform1f(glGetUniformLocation(jacobi_compute, "boundary_scale"), 1);
 
 					glDispatchCompute((unsigned int)textureDim.x/8, (unsigned int)textureDim.y/8, (unsigned int)textureDim.z/8);
 					glMemoryBarrier(GL_ALL_BARRIER_BITS);
@@ -914,8 +911,6 @@ void project::FluidSim::run() {
 				bonobo::drawFullscreen();
 
 			}//inte pausad 
-
-			glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 			// raycast everything to the screen
 			glViewport(0, 0, framebuffer_width, framebuffer_height);
@@ -992,7 +987,6 @@ void project::FluidSim::run() {
 				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RGBA, GL_FLOAT, initialVelocity.data());
 
 				glBindTexture(GL_TEXTURE_3D, pressureTexture);
-
 				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialPressure.data());
 				
 				glBindTexture(GL_TEXTURE_3D, densityTexture);
@@ -1006,15 +1000,12 @@ void project::FluidSim::run() {
 			float density = 0.5f;
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
-
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, 0.0f);
-				
+				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, density);
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, 0.0f);
+				addSmoke(pos, radius, textureDim, density, densityTexture, temperatureTexture, localTemperature, pressureTexture, density);
 			}
-
 
 			ImGui::Separator();
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
@@ -1029,9 +1020,6 @@ void project::FluidSim::run() {
 			ImGui::Checkbox("Divergence", &showDivergence);
 			ImGui::Checkbox("Pressure", &showPressure);
 			ImGui::Checkbox("Boundaries", &showBoundaries);
-
-			
-			
 		}
 		
 		ImGui::End();

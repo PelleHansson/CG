@@ -12,7 +12,6 @@ uniform float boundary_scale;
 void main(){
 	ivec3 size = imageSize(source_tex);
 	ivec3 coords = ivec3(gl_GlobalInvocationID.xyz);
-
 	ivec3 offset = ivec3(imageLoad(boundary, coords).xyz);
 
 	if(offset != ivec3(0,0,0)){
