@@ -38,7 +38,7 @@ mCamera(0.5f * glm::half_pi<float>(),
 	if (window == nullptr) {
 		throw std::runtime_error("Failed to get a window: aborting!");
 	}
-
+	glfwMakeContextCurrent(window);
 	bonobo::init();
 }
 
