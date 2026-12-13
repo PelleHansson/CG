@@ -591,7 +591,6 @@ void project::FluidSim::run() {
 
 
 	auto lastTime = std::chrono::high_resolution_clock::now();
-
 	bool pause_animation = true;
 	bool use_orbit_camera = true;
 	bool showVelocity = false;
@@ -621,6 +620,7 @@ void project::FluidSim::run() {
 	float dens = 0.8;
 	float temperature = localTemperature;
 	glm::ivec3 smokePos = textureDim/2;
+	glm::vec3 smokeColor = glm::vec3(1.0, 1.0, 1.0);
 
 	float orbitYaw = 0.0f;
 	float orbitPitch = 0.0f;
@@ -935,6 +935,7 @@ void project::FluidSim::run() {
 			glBindTexture(GL_TEXTURE_3D, boundaryTexture);
 			glUniform1i(glGetUniformLocation(raycast_shader, "boundaryTexture"), 4);
 
+			glUniform3fv(glGetUniformLocation(raycast_shader, "smokeColor"),1,glm::value_ptr(smokeColor));
 			glUniform1i(glGetUniformLocation(raycast_shader, "showVelocity"), showVelocity);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
@@ -998,7 +999,7 @@ void project::FluidSim::run() {
 			}
 
 			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z/2); //pixel from right, bottom
-			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
+			
 			if (ImGui::Button("add smoke")) {
 				addSmoke(smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTexture, density);
 			}
@@ -1030,6 +1031,8 @@ void project::FluidSim::run() {
 			ImGui::SliderInt("X", &smokePos.x, 0, textureDim.x);
 			ImGui::SliderInt("Y", &smokePos.y, 0, textureDim.y);
 			ImGui::SliderInt("Z", &smokePos.z, 0, textureDim.z);
+			ImGui::Separator();
+			ImGui::ColorEdit3("Smoke Color", glm::value_ptr(smokeColor));
 		}
 		
 		ImGui::End();

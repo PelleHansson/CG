@@ -17,7 +17,7 @@ uniform vec3 cameraPosition;
 
 uniform ivec3 cubeDim;
 uniform vec3 cubePos = vec3(0,0,0);
-
+uniform vec3 smokeColor;
 //uniform sampler2D velocityTexture;
 //uniform sampler2D divergenceTexture;
 //uniform sampler2D pressureTexture;
@@ -130,7 +130,7 @@ void main()
 	//vec3 entryPosition = rayOrigin + rayDir * max(hitIn, 0.0);
 	//vec3 uvw = worldToUVW(entryPosition, cubeMin, cubeMax);
 	
-	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut);
+	vec4 color = rayMarch(rayDir,cubeMin,cubeMax,rayOrigin,hitIn, hitOut) * vec4(smokeColor, 1.0f);
 	
     frag_color =  color;
 }
