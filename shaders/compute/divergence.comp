@@ -2,8 +2,8 @@
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 8) in;
 
-layout(rgba32f, binding = 0) uniform image3D source_tex; // w: the quantity being diverged
-layout(r32f, binding = 1) uniform image3D divergence_tex;  
+layout(rgba16f, binding = 0) uniform image3D source_tex; // w: the quantity being diverged
+layout(r16f, binding = 1) uniform image3D divergence_tex;  
 
 uniform float halfrdx; // 0.5 / gridscale
 

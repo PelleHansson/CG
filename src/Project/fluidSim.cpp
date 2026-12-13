@@ -313,8 +313,8 @@ void project::FluidSim::run() {
 	glm::vec3 planeRight = glm::vec3(1, 0, 0);
 	glm::vec3 planeUp = glm::vec3(0, 1, 0);
 
-	const glm::ivec3 textureDim = glm::vec3(128, 128, 128);
-	const glm::ivec3 cubeDim = glm::vec3(10, 10, 10);
+	const glm::ivec3 textureDim = glm::vec3(75, 150, 75);
+	const glm::ivec3 cubeDim = glm::vec3(10, 20, 10);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
 
@@ -372,7 +372,7 @@ void project::FluidSim::run() {
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-	glTexImage3D(GL_TEXTURE_3D,0,GL_RGBA32F,textureDim.x,textureDim.y,textureDim.z,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
+	glTexImage3D(GL_TEXTURE_3D,0,GL_RGBA16F,textureDim.x,textureDim.y,textureDim.z,0,GL_RGBA,GL_FLOAT,initialVelocity.data());
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
@@ -389,7 +389,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, divergenceTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R16F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -426,7 +426,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, pressureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R16F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, nullptr);//init without data and only R as we only use the red channel for divergence
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -471,7 +471,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, densityTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, initialDye.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R16F, textureDim.x, textureDim.y, textureDim.z, 0, GL_RED, GL_FLOAT, initialDye.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -510,7 +510,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, temperatureTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_R32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RED, GL_FLOAT, initialTemperature.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_R16F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RED, GL_FLOAT, initialTemperature.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -569,7 +569,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, boundaryTexture);
 
-	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA32F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
+	glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA16F,textureDim.x, textureDim.y, textureDim.z, 0,GL_RGBA, GL_FLOAT, initialOffsets.data());
 
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -701,10 +701,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(boundary_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(boundary_compute, "source_tex"), 0);
 
-				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(boundary_compute, "boundary_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(boundary_compute, "scale"), -1);
@@ -719,10 +719,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(advect_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(advect_compute, "velocity_tex"), 0);
 
-				glBindImageTexture(1, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(1, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(advect_compute, "source_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(advect_compute, "dt"), dt);
@@ -741,10 +741,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(advectscalar_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(advectscalar_compute, "velocity_tex"), 0);
 
-				glBindImageTexture(1, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(1, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(advectscalar_compute, "source_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(advectscalar_compute, "dt"), dt);
@@ -764,10 +764,10 @@ void project::FluidSim::run() {
 				
 				glUseProgram(boundaryscalar_compute);
 
-				glBindImageTexture(0, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(0, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(boundaryscalar_compute, "source_tex"), 0);
 
-				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(boundaryscalar_compute, "boundary_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(boundaryscalar_compute, "scale"), 0.0f);
@@ -780,10 +780,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(advectscalar_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(advectscalar_compute, "velocity_tex"), 0);
 
-				glBindImageTexture(1, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(1, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(advectscalar_compute, "source_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(advectscalar_compute, "dt"), dt);
@@ -801,13 +801,13 @@ void project::FluidSim::run() {
 
 				glUseProgram(buoyancy_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(buoyancy_compute, "velocity_tex"), 0);
 
-				glBindImageTexture(1, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(1, densityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(buoyancy_compute, "source_tex"), 1);
 
-				glBindImageTexture(2, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(2, temperatureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(buoyancy_compute, "temp_tex"), 2);
 
 				glUniform1f(glGetUniformLocation(buoyancy_compute, "mass_scale"), constant_mass_scale);
@@ -826,10 +826,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(divergence_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(divergence_compute, "source_tex"), 0); //send in the velocity texture to the divergence shader as source_tex
 				
-				glBindImageTexture(1, divergenceTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(1, divergenceTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(divergence_compute, "divergence_tex"), 1);
 				float halfrdx = 0.5f * rdx;
 
@@ -850,13 +850,13 @@ void project::FluidSim::run() {
 					glViewport(0, 0, textureDim.x, textureDim.y);
 					glUseProgram(jacobi_compute);
 
-					glBindImageTexture(0, pressureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+					glBindImageTexture(0, pressureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 					glUniform1i(glGetUniformLocation(jacobi_compute, "source_tex"), 0);
 
-					glBindImageTexture(1, divergenceTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+					glBindImageTexture(1, divergenceTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 					glUniform1i(glGetUniformLocation(jacobi_compute, "b"), 1);
 
-					glBindImageTexture(2, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F); //Boundary conditions
+					glBindImageTexture(2, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F); //Boundary conditions
 					glUniform1i(glGetUniformLocation(jacobi_compute, "boundary"), 2);
 					
 					glUniform1f(glGetUniformLocation(jacobi_compute, "alpha"), alpha);
@@ -876,10 +876,10 @@ void project::FluidSim::run() {
 				glViewport(0, 0, textureDim.x, textureDim.y);
 				glUseProgram(boundary_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(boundary_compute, "source_tex"), 0);
 
-				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(1, boundaryTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(boundary_compute, "boundary_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(boundary_compute, "scale"), -1);
@@ -893,10 +893,10 @@ void project::FluidSim::run() {
 
 				glUseProgram(gradient_compute);
 
-				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA32F);
+				glBindImageTexture(0, velocityTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_RGBA16F);
 				glUniform1i(glGetUniformLocation(gradient_compute, "source_tex"), 0);
 
-				glBindImageTexture(1, pressureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R32F);
+				glBindImageTexture(1, pressureTexture, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
 				glUniform1i(glGetUniformLocation(gradient_compute, "pressure_tex"), 1);
 
 				glUniform1f(glGetUniformLocation(gradient_compute, "halfrdx"),0.5f * rdx);
@@ -987,7 +987,8 @@ void project::FluidSim::run() {
 				
 				glBindTexture(GL_TEXTURE_3D, densityTexture);
 				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialDye.data());
-				
+				glBindTexture(GL_TEXTURE_3D, boundaryTexture);
+				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT, initialOffsets.data());
 				glBindTexture(GL_TEXTURE_3D, 0);
 			}
 
