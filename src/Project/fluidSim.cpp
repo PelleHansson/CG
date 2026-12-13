@@ -383,7 +383,7 @@ void project::FluidSim::run() {
 		Divergence texture and framebuffer
 
 	*/
-
+	std::vector<float> initialDivergence(textureDim.x * textureDim.y * textureDim.z, 0.0f); // now bound here since 0 but used in reset
 	GLuint divergenceTexture = 0;
 	glGenTextures(1, &divergenceTexture);
 
@@ -520,6 +520,7 @@ void project::FluidSim::run() {
 
 	glBindTexture(GL_TEXTURE_3D, 0);
 
+	
 	/*
 		Border texture
 	*/
@@ -988,7 +989,11 @@ void project::FluidSim::run() {
 				glBindTexture(GL_TEXTURE_3D, densityTexture);
 				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT,initialDye.data());
 				glBindTexture(GL_TEXTURE_3D, boundaryTexture);
-				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT, initialOffsets.data());
+				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RGBA, GL_FLOAT, initialOffsets.data());
+				glBindTexture(GL_TEXTURE_3D, temperatureTexture);
+				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT, initialTemperature.data());
+				glBindTexture(GL_TEXTURE_3D, divergenceTexture);
+				glTexSubImage3D(GL_TEXTURE_3D, 0, 0, 0, 0, textureDim.x, textureDim.y, textureDim.z, GL_RED, GL_FLOAT, initialDivergence.data());
 				glBindTexture(GL_TEXTURE_3D, 0);
 			}
 
@@ -1049,6 +1054,9 @@ void project::FluidSim::run() {
 	glDeleteTextures(1, &divergenceTexture);
 	glDeleteTextures(1, &pressureTexture);
 	glDeleteTextures(1, &boundaryTexture);
+	glDeleteTextures(1, &temperatureTexture);
+	glDeleteTextures(1, &densityTexture);
+
 
 }
 int main()
