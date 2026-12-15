@@ -313,7 +313,7 @@ void project::FluidSim::run() {
 	glm::vec3 planeRight = glm::vec3(1, 0, 0);
 	glm::vec3 planeUp = glm::vec3(0, 1, 0);
 
-	const glm::ivec3 textureDim = glm::vec3(256, 256, 256);
+	const glm::ivec3 textureDim = glm::vec3(128, 128, 128);
 	const glm::ivec3 cubeDim = glm::vec3(20, 20, 20);
 
 	glUseProgram(raycast_shader); // set the uniforms for the raycasting shader
