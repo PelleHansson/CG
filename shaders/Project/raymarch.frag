@@ -30,7 +30,7 @@ uniform bool showPressure;
 uniform bool showSmoke;
 uniform bool showBoundaries;
 
-uniform int stepCount = 250;
+uniform int stepCount;
 
 
 vec3 computeRay(vec2 ndc)

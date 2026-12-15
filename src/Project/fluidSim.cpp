@@ -629,6 +629,7 @@ void project::FluidSim::run() {
 	float orbitYaw = 0.0f;
 	float orbitPitch = 0.0f;
 	float orbitRadius = 30.0f;
+	int stepcount = 250;
 	GLint layerID;
 	glm::vec2 mousePos = inputHandler.GetMousePosition();
 
@@ -952,6 +953,7 @@ void project::FluidSim::run() {
 			glUniform1i(glGetUniformLocation(raycast_shader, "showDivergence"), showDivergence);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showPressure"), showPressure);
 			glUniform1i(glGetUniformLocation(raycast_shader, "showSmoke"), showDye);	
+			glUniform1i(glGetUniformLocation(raycast_shader, "stepCount"), stepcount);	
 			glUniform1i(glGetUniformLocation(raycast_shader, "showBoundaries"), showBoundaries);	
 
 			glEnable(GL_BLEND);
@@ -1024,6 +1026,7 @@ void project::FluidSim::run() {
 			ImGui::Checkbox("Use orbit camera", &use_orbit_camera);
 			ImGui::Separator();
 
+			ImGui::SliderInt("Ray March Steps", &stepcount, 0, 300);
 			ImGui::SliderFloat("Timestep", &dt, 0.0f, 1.0f);
 			ImGui::Separator();
 
