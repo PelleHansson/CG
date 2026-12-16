@@ -55,34 +55,53 @@ void draw3d(GLuint texture, glm::ivec3 texDim , GLint layerID) {
 		bonobo::drawFullscreen();
 	}
 }
-void addSmoke(glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp,  GLuint& pressTex, float press) {
-	
-	for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
-		for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
-			for (int z = std::max(pos.z - radius, 0.0f); z < std::min(pos.z + radius, texDim.z); z++) {
+void addSmoke( GLuint addsmoke, glm::vec3 pos, float radius, glm::vec3 texDim, float density, GLuint  & smokeTex  , GLuint & tempTex,float temp,  GLuint& pressTex, float press) {
+	glViewport(0, 0, texDim.x, texDim.y);
+	glUseProgram(addsmoke);
 
-				float dx = float(x - pos.x);
-				float dy = float(y - pos.y);
-				float dz = float(z - pos.z);
-				float c2 = dx * dx + dy * dy + dz*dz ;
+	glBindImageTexture(0, smokeTex, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
+	glUniform1i(glGetUniformLocation(addsmoke, "source_tex"), 0);
 
-				if (c2 <= radius * radius) {
-					//int index = y * texDim.x + x;
-					//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
-					glm::vec4 smoke = glm::vec4(density, 0, 0, 1);
-					glBindTexture(GL_TEXTURE_3D, smokeTex);
-					glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, glm::value_ptr(smoke));
+	glBindImageTexture(1, tempTex, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
+	glUniform1i(glGetUniformLocation(addsmoke, "temp_tex"), 1);
+	glBindImageTexture(2, pressTex, 0, GL_TRUE, 0, GL_READ_WRITE, GL_R16F);
+	glUniform1i(glGetUniformLocation(addsmoke, "pressure_tex"), 2);
 
-					glBindTexture(GL_TEXTURE_3D, tempTex);
-					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &temp);
+	glUniform1f(glGetUniformLocation(addsmoke, "r"), radius);
+	glUniform1f(glGetUniformLocation(addsmoke, "temp"), temp);
+	glUniform1f(glGetUniformLocation(addsmoke, "pressure"), press);
+	glUniform1f(glGetUniformLocation(addsmoke, "density"), density);
+	glUniform3fv(glGetUniformLocation(addsmoke, "pos" ),1, glm::value_ptr(pos));
 
-					glBindTexture(GL_TEXTURE_3D, pressTex);
-					glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &press);
-				}
-			}
-		}
-	}
-	glBindTexture(GL_TEXTURE_3D, 0);
+
+	glDispatchCompute((GLuint)((texDim.x + 7) / 8),(GLuint)((texDim.y + 7) / 8),(GLuint)((texDim.z + 7) / 8));
+	glMemoryBarrier(GL_ALL_BARRIER_BITS);
+	//for (int x = std::max(pos.x - radius, 0.0f); x < std::min(pos.x + radius, texDim.x); x++) {
+	//	for (int y = std::max(pos.y - radius, 0.0f); y < std::min(pos.y + radius, texDim.y); y++) {
+	//		for (int z = std::max(pos.z - radius, 0.0f); z < std::min(pos.z + radius, texDim.z); z++) {
+
+	//			float dx = float(x - pos.x);
+	//			float dy = float(y - pos.y);
+	//			float dz = float(z - pos.z);
+	//			float c2 = dx * dx + dy * dy + dz*dz ;
+
+	//			if (c2 <= radius * radius) {
+	//				//int index = y * texDim.x + x;
+	//				//float fadeoff = 1 - c2/(radius*radius); the non colored borders overwrote the movment
+	//				glm::vec4 smoke = glm::vec4(density, 0, 0, 1);
+	//				glBindTexture(GL_TEXTURE_3D, smokeTex);
+	//				glTexSubImage3D(GL_TEXTURE_3D, 0, x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, glm::value_ptr(smoke));
+
+	//				glBindTexture(GL_TEXTURE_3D, tempTex);
+	//				glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &temp);
+
+	//				glBindTexture(GL_TEXTURE_3D, pressTex);
+	//				glTexSubImage3D(GL_TEXTURE_3D, 0,x, y, z, 1, 1, 1, GL_RED, GL_FLOAT, &press);
+	//			}
+	//		}
+	//	}
+	//}
+	//glBindTexture(GL_TEXTURE_3D, 0);
 }
 void project::FluidSim::run() {
 	// Set up the camera
@@ -301,6 +320,17 @@ void project::FluidSim::run() {
 		jacobi_compute
 	);
 	if (jacobi_compute == 0u) {
+		LogError("Failed to load jacobi compute shader");
+		return;
+	}
+	GLuint addsmoke = 0u;
+
+	program_manager.CreateAndRegisterComputeProgram(
+		"addSmoke",
+		"compute/addsmoke.comp",
+		addsmoke
+	);
+	if (addsmoke == 0u) {
 		LogError("Failed to load jacobi compute shader");
 		return;
 	}
@@ -1015,11 +1045,11 @@ void project::FluidSim::run() {
 			glm::vec3 pos = glm::vec3(textureDim.x / 2, textureDim.y / 4, textureDim.z/2); //pixel from right, bottom
 			
 			if (ImGui::Button("add smoke")) {
-				addSmoke(smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTextures[currentPressure], density);
+				addSmoke(addsmoke,smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTextures[currentPressure], density);
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
-				addSmoke(smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTextures[currentPressure], density);
+				addSmoke(addsmoke,smokePos, radius, textureDim, dens, densityTexture, temperatureTexture, temperature, pressureTextures[currentPressure], density);
 			}
 
 			ImGui::Separator();
