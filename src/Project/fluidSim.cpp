@@ -440,11 +440,12 @@ void project::FluidSim::run() {
 
 	//Temperatures
 
-	GLuint temperatureTexture = 0u;
+	GLuint temperatureTextures[] = { 0, 0 };
+	GLuint tempFBOs[2] = { 0, 0 };
 	float ambientTemperature = 0; // 5 grader celsius för varför inte antar [0, 255] till [0, 1]
 	float localTemperature = 0.8; // idunno man 
 
-	glGenTextures(1, &temperatureTexture);
+	glGenTextures(2, temperatureTextures);
 
 	std::vector<glm::vec4> initialTemperature(textureWidth* textureHeight,glm::vec4(ambientTemperature));
 	for (int y = 0; y < textureHeight; ++y) {
@@ -461,17 +462,33 @@ void project::FluidSim::run() {
 			}
 		}
 	}
-	glBindTexture(GL_TEXTURE_2D, temperatureTexture);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F,textureWidth, textureHeight, 0,GL_RED, GL_FLOAT, initialTemperature.data());
+	for (int i = 0; i < 2; ++i) {
+		glBindTexture(GL_TEXTURE_2D, temperatureTextures[i]);
 
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, textureWidth, textureHeight, 0, GL_RED, GL_FLOAT, initialTemperature.data());
 
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	}
 	glBindTexture(GL_TEXTURE_2D, 0);
+	glGenFramebuffers(2, tempFBOs);
 
+	for (int i = 0; i < 2; ++i) {
+		glBindFramebuffer(GL_FRAMEBUFFER, tempFBOs[i]);
+
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, temperatureTextures[i], 0);
+
+		GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
+		glDrawBuffers(1, &drawBuffer);
+
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+			throw std::runtime_error("Temp framebuffer is incomplete!");
+	}
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	/*
 		Border texture
 	*/
@@ -562,6 +579,8 @@ void project::FluidSim::run() {
 
 	int currentVelocity = 0;
 	int currentPressure = 0;
+	int currenttemp = 0;
+	
 
 	float orbitYaw = 0.0f;
 	float orbitPitch = 0.0f;
@@ -688,7 +707,29 @@ void project::FluidSim::run() {
 
 				currentVelocity = nextVelocity;
 				nextVelocity = 1 - currentVelocity;
-				
+
+
+				//temp
+				int nexttemp = 1 - currenttemp;
+				glUseProgram(advect_shader);
+
+				glBindFramebuffer(GL_FRAMEBUFFER, tempFBOs[nexttemp]);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, velocityTextures[currentVelocity]);
+				glUniform1i(glGetUniformLocation(advect_shader, "velocity_tex"), 0);
+
+				glActiveTexture(GL_TEXTURE1);
+				glBindTexture(GL_TEXTURE_2D, temperatureTextures[currenttemp]);
+				glUniform1i(glGetUniformLocation(advect_shader, "source_tex"), 1);
+
+				glUniform1f(glGetUniformLocation(advect_shader, "dt"), dt);
+				glUniform1f(glGetUniformLocation(advect_shader, "rdx"), rdx);
+				glUniform1f(glGetUniformLocation(advect_shader, "dissipation"), 0.999f);
+
+
+
+
+
 				//dye pass
 				int nextDye = 1 - currentDye;
 
@@ -745,7 +786,7 @@ void project::FluidSim::run() {
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "source_tex"), 0);
 
 				glActiveTexture(GL_TEXTURE1);
-				glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+				glBindTexture(GL_TEXTURE_2D, temperatureTextures[currenttemp]);
 				glUniform1i(glGetUniformLocation(buoyancy_shader, "temp_tex"), 1);
 
 				glActiveTexture(GL_TEXTURE2);
@@ -890,7 +931,7 @@ void project::FluidSim::run() {
 			glUniform1i(glGetUniformLocation(raycast_shader, "divergenceTexture"), 1);
 
 			glActiveTexture(GL_TEXTURE2);
-			glBindTexture(GL_TEXTURE_2D, temperatureTexture);
+			glBindTexture(GL_TEXTURE_2D, pressureTextures[currentPressure]);
 			glUniform1i(glGetUniformLocation(raycast_shader, "pressureTexture"), 2);
 			glActiveTexture(GL_TEXTURE3);
 			glBindTexture(GL_TEXTURE_2D, dyeTextures[currentDye]);
@@ -971,13 +1012,13 @@ void project::FluidSim::run() {
 			glm::vec4 smokeColor = glm::vec4(0.5f, 0, 0, 0);
 			if (ImGui::Button("add smoke")) {
 
-				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTextures[currenttemp], localTemperature);
 				
 			}
 			ImGui::Checkbox("Constant smoke", &addDye);
 			if (addDye) {
 				float radius = 12;
-				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTexture, localTemperature);
+				addSmoke(pos, radius, textureWidth, density, dyeTextures[currentDye], temperatureTextures[currenttemp], localTemperature);
 			}
 
 
